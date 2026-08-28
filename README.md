@@ -1,39 +1,41 @@
 # K1 Pro OpenDeck Suite
 
+Forked to Translate and modify to support a K1 Pro Variant Sold by Kogan Australia with VID:6603 and PID:1015
+Full Attribution to [leabergero](https://github.com/leabergero)
+
 ![K1 Pro OpenDeck Suite](docs/banner.png)
 
-Conjunto de plugins de [OpenDeck](https://github.com/nekename/OpenDeck) (la alternativa
-libre y multiplataforma al software de Elgato Stream Deck) creados para usar el
-**HOTSPOTEK / Mirabox Stream Dock K1 Pro** — un mando tipo stream-controller con **6 teclas
-LCD**, **3 knobs/encoders** y un **anillo RGB**, USB `5548:1025` — en Linux de forma completa
-y estable.
+[OpenDeck](https://github.com/nekename/OpenDeck) plugin suite (the alternative
+free and cross-platform to the Elgato Stream Deck software) created to use the
+**HOTSPOTEK / Mirabox Stream Dock K1 Pro** — a stream-controller type command with **6 keys
+LCD**, **3 knobs/encoders** and a **ring RGB**, USB `6603:1015` — on Linux complete
+and stable.
 
-## El problema que resuelve este proyecto
+## The problem this project solves
 
-El K1 Pro solo tiene software oficial cerrado para Windows/macOS. En Linux, sin driver, el
-dispositivo queda atrapado en su modo "standalone" (menús internos del firmware) y no se
-puede usar como mando programable. Este proyecto:
+The K1 Pro only has official closed software for Windows/macOS. On Linux, without a driver, the
+device gets stuck in its "standalone" mode (internal firmware menus) and cannot be used as a
+programmable controller. This project:
 
-1. Implementa el protocolo USB/HID propio del dispositivo (ingeniería inversa del
-   protocolo, ver `CREDITS.md`) como plugin de OpenDeck — **el driver real**
+1. It implements the device's own USB/HID protocol (reverse engineering of the
+   protocol (see `CREDITS.md`) as an OpenDeck plugin — **the actual driver**
    (`opendeck-k1pro-plugin`).
-2. Agrega 4 plugins genéricos que resuelven limitaciones de OpenDeck en Wayland/Linux que
-   no son específicas del K1 Pro, pero que se construyeron para completar la experiencia
-   de uso diario de este mando: animar GIFs en una tecla, navegar perfiles con los knobs,
-   asignar combinaciones de teclado de forma confiable en sesiones Wayland, y disparar
-   atajos de TradingView.
+2. It adds four generic plugins that address OpenDeck limitations on Wayland/Linux that
+   are not specific to the K1 Pro, but were built to enhance the everyday
+   user experience of this controller: animating GIFs on a key, navigating profiles with the knobs,
+   reliably assigning keyboard shortcuts in Wayland sessions, and triggering
+   TradingView shortcuts.
 
-## Hardware objetivo
+## Hardware objective
 
-- **Imprescindible para el driver**: HOTSPOTEK / Mirabox Stream Dock K1 Pro (USB
-  `5548:1025`, firmware protocolo v3, layout 2×3 LCD + 3 knobs).
-- **Los otros 4 plugins son genéricos**: funcionan en cualquier dispositivo OpenDeck (no
-  dependen del protocolo del K1 Pro), pero están pensados para completar su uso.
-- **Sistema operativo**: Linux (probado en Ubuntu 24.04, Wayland). El driver del K1 Pro es
-  Linux-only por ahora; los otros 4 declaran soporte también para Windows/macOS en el
-  manifest pero solo están validados en Linux.
+- **Required for the driver**: HOTSPOTEK / Mirabox Stream Dock K1 Pro (USB
+- 6603:1015, firmware protocol v3, 2x3 LCD layout + 3 knobs).
+- **The other 4 plugins are generic**: they work on any OpenDeck device
+  (they don't depend on the K1 Pro protocol), but they are intended to enhance its functionality.
+- **Operating system**: Linux (tested on Ubuntu 24.04, Wayland). The K1 Pro driver is currently
+  Linux-only; the other 4 also declare support for Windows/macOS in the manifest, but are only validated on Linux.
 
-## Plugins incluidos
+## Plugins included
 
 | Plugin | Qué hace | Depende del K1 Pro |
 |---|---|---|
