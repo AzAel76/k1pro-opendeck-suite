@@ -1,9 +1,9 @@
-//! Animaciones RGB por software para el anillo del K1 Pro.
+//! Software RGB animations for the K1 Pro ring.
 //!
-//! Los efectos del FIRMWARE (LMOD) los corre el propio teclado; acá van los efectos que
-//! requieren animar el color/brillo global en el tiempo desde el host (arcoíris suave, fuego,
-//! sirena, etc.). Cada uno es un loop que manda comandos CRT y se corta con un CancellationToken.
-//! Portados de `k1pro_fx.py`.
+//! The firmware effects (LMOD) are run by the keyboard itself; here are the effects that
+//! require animating the global color/brightness over time from the host (soft rainbow, fire,
+//! siren, etc.). Each one is a loop that sends CRT commands and is stopped with a CancellationToken.
+//! Ported from `k1pro_fx.py`.
 
 use std::time::Duration;
 use tokio_util::sync::CancellationToken;
@@ -11,7 +11,7 @@ use tokio_util::sync::CancellationToken;
 use crate::DEVICES;
 
 // ---------------------------------------------------------------------------
-// Helpers de color / device
+// Color helpers / device
 // ---------------------------------------------------------------------------
 fn hsv2rgb(h: f32, s: f32, v: f32) -> (u8, u8, u8) {
     let h = ((h % 360.0) + 360.0) % 360.0;
@@ -38,7 +38,7 @@ fn lerp(c1: (u8, u8, u8), c2: (u8, u8, u8), t: f32) -> (u8, u8, u8) {
     (f(c1.0, c2.0), f(c1.1, c2.1), f(c1.2, c2.2))
 }
 
-/// Manda un color propio (monocromo) al anillo tomando el lock de DEVICES un instante.
+/// Send a custom color (monochrome) to the ring, taking the DEVICES lock for a moment.
 async fn color(id: &str, r: u8, g: u8, b: u8) {
     if let Some(dev) = DEVICES.read().await.get(id) {
         let _ = dev.set_ring_color(r, g, b).await;
@@ -57,7 +57,7 @@ async fn mode(id: &str, m: u8) {
     }
 }
 
-/// Duerme `ms` o corta antes si se cancela. Devuelve true si hay que terminar.
+/// Sleep `ms` or terminate early if canceled. Returns true if termination is necessary.
 async fn nap(token: &CancellationToken, ms: u64) -> bool {
     tokio::select! {
         _ = tokio::time::sleep(Duration::from_millis(ms)) => false,
@@ -65,7 +65,7 @@ async fn nap(token: &CancellationToken, ms: u64) -> bool {
     }
 }
 
-/// Recorre una lista de colores con transición suave (para neón/miami).
+/// Browse a list of colors with smooth transitions (for neon/miami).
 async fn cycle_smooth(id: &str, colors: &[(u8, u8, u8)], seg_ms: u64, token: &CancellationToken) {
     let step_ms = 50u64;
     let steps = (seg_ms / step_ms).max(1);
@@ -85,18 +85,18 @@ async fn cycle_smooth(id: &str, colors: &[(u8, u8, u8)], seg_ms: u64, token: &Ca
 }
 
 // ---------------------------------------------------------------------------
-// Aplicar un efecto de FIRMWARE:
-//   - `fx`: color del efecto (COLOR). None = paleta multicolor rainbow (sw=0);
-//     Some(rgb) = color propio (sw=1).
-// NOTA: NO existe capa de fondo/letras separada en este teclado: BASECO es INERTE en
-// el firmware 5548:1025 (barrido k1pro_letras_test2 2026-07-19: nunca pintó nada; el
-// "fondo azul" de fuegos era el fondo nativo del efecto). Una sola capa global de color.
+// Apply a FIRMWARE effect:
+// - `fx`: effect color (COLOR). None = rainbow multicolor palette (sw=0);
+// Some(rgb) = native color (sw=1).
+// NOTE: There is NO separate background/letter layer on this keyboard: BASECO is INERT in
+// firmware 5548:1025 (k1pro_letras_test2 2026-07-19 scan: never painted anything; the
+// "blue background" of the fire was the effect's native background). A single global color layer.
 // ---------------------------------------------------------------------------
 pub async fn apply_firmware(device_id: &str, lmod: u8, fx: Option<(u8, u8, u8)>) {
-    // ORDEN VALIDADO EN HARDWARE (test k1pro_baseco_test 2026-07-19):
-    //   - COLOR solo aplica con el efecto YA corriendo; mandarlo antes del LMOD o en
-    //     ráfaga se pierde (C1=NO del test). LMOD primero, pausa, color después.
-    //   - El color propio persiste al cambiar de efecto (B1=SÍ).
+    // ORDER VALIDATED IN HARDWARE (test k1pro_baseco_test 2026-07-19):
+    // - COLOR only applies when the effect IS ALREADY running; send it before the LMOD or in a burst.
+    // It will be lost (C1=NO of the test). LMOD first, pause, color after.
+    // - The original color persists when changing effects (B1=YES).
     if let Some(dev) = DEVICES.read().await.get(device_id) {
         let _ = dev.set_ring_brightness(100).await;
         let _ = dev.set_ring_speed(3).await;
@@ -116,8 +116,8 @@ pub async fn apply_firmware(device_id: &str, lmod: u8, fx: Option<(u8, u8, u8)>)
 }
 
 // ---------------------------------------------------------------------------
-// Efecto de firmware con el COLOR alternando entre dos colores por software
-// (COLOR sw=1, cada 1.5 s). No hay capa de fondo: BASECO es inerte en este firmware.
+// Firmware effect with COLOR alternating between two colors via software
+// (COLOR sw=1, every 1.5 s). There is no background layer: BASECO is inert in this firmware.
 // ---------------------------------------------------------------------------
 pub async fn run_two_color(
     lmod: u8,
