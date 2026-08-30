@@ -106,10 +106,10 @@ pub async fn apply_firmware(device_id: &str, lmod: u8, fx: Option<(u8, u8, u8)>)
     if let Some(dev) = DEVICES.read().await.get(device_id) {
         match fx {
             Some((r, g, b)) => {
-                let _ = dev.set_ring_color_sw(0x01, r, g, b).await; // sw=1 -> color propio
+                let _ = dev.set_ring_color_sw(0x01, r, g, b).await; // sw=1 -> own color
             }
             None => {
-                let _ = dev.set_ring_color_sw(0x00, 255, 0, 0).await; // sw=0 -> paleta rainbow
+                let _ = dev.set_ring_color_sw(0x00, 255, 0, 0).await; // sw=0 -> rainbow palette
             }
         }
     }
@@ -127,13 +127,13 @@ pub async fn run_two_color(
     token: CancellationToken,
 ) {
     let id = device_id.as_str();
-    // Si nos cancelaron antes de arrancar (pulsación siguiente ya entró), no tocar nada.
+    // If we were canceled before starting (next key press already entered), don't touch anything.
     if token.is_cancelled() {
         return;
     }
     log::info!("two_color START lmod={} A={:?} B={:?}", lmod, ca, cb);
-    // Orden validado en hardware: LMOD primero y el color con el efecto corriendo (si va
-    // antes o en ráfaga, el firmware lo pierde). Ver apply_firmware.
+    // Order validated in hardware: LMOD first and the color with the effect running (if it
+    // comes before or in a burst, the firmware loses it). See apply_firmware.
     bright(id, 100).await;
     if let Some(dev) = DEVICES.read().await.get(id) {
         let _ = dev.set_ring_speed(3).await;
@@ -142,12 +142,12 @@ pub async fn run_two_color(
     if nap(&token, 300).await {
         return;
     }
-    color(id, ca.0, ca.1, ca.2).await; // sw=1 (color propio)
+    color(id, ca.0, ca.1, ca.2).await; // sw=1 (own color)
 
     let mut use_b = false;
     loop {
         if nap(&token, 1500).await {
-            log::info!("two_color FIN lmod={}", lmod);
+            log::info!("two_color END lmod={}", lmod);
             return;
         }
         use_b = !use_b;
@@ -157,27 +157,27 @@ pub async fn run_two_color(
 }
 
 // ---------------------------------------------------------------------------
-// Efectos software (loops). id según pi/anim-v5.html.
+// Software effects (loops). id according to pi/anim-v5.html.
 // ---------------------------------------------------------------------------
 pub async fn run_soft(soft_id: u32, device_id: String, token: CancellationToken) {
-    // Si nos cancelaron antes de arrancar (pulsación siguiente ya entró), no tocar nada.
+    // If we were canceled before starting (next key press already entered), don't touch anything.
     if token.is_cancelled() {
         return;
     }
     log::info!("run_soft {} START", soft_id);
     run_soft_inner(soft_id, device_id, token).await;
-    log::info!("run_soft {} FIN", soft_id);
+    log::info!("run_soft {} END", soft_id);
 }
 
 async fn run_soft_inner(soft_id: u32, device_id: String, token: CancellationToken) {
     let id = device_id.as_str();
-    // Base: modo estático + brillo full, para que el color global se vea parejo.
+    // Base: static mode + full brightness, so the global color shows evenly.
     mode(id, 0).await;
     bright(id, 100).await;
 
     match soft_id {
         1 => {
-            // Arcoíris suave: barre el espectro.
+            // Soft rainbow: sweeps the spectrum.
             let mut h = 0f32;
             loop {
                 let (r, g, b) = hsv2rgb(h, 1.0, 1.0);
@@ -189,7 +189,7 @@ async fn run_soft_inner(soft_id: u32, device_id: String, token: CancellationToke
             }
         }
         2 => {
-            // Bandera Argentina: pulsa celeste <-> blanco.
+            // Argentine flag: pulses light blue <-> white.
             let seq = [(0x75u8, 0xAAu8, 0xDBu8), (255, 255, 255)];
             let mut i = 0usize;
             loop {
@@ -201,7 +201,7 @@ async fn run_soft_inner(soft_id: u32, device_id: String, token: CancellationToke
             }
         }
         3 => {
-            // Latido: pulso rojo con brillo subiendo/bajando.
+            // Heartbeat: red pulse with brightness rising/falling.
             color(id, 255, 0, 40).await;
             loop {
                 for b in (10..100).step_by(6).chain((10..100).step_by(6).rev()) {
@@ -216,7 +216,7 @@ async fn run_soft_inner(soft_id: u32, device_id: String, token: CancellationToke
             }
         }
         4 => {
-            // Fuego: parpadeo cálido.
+            // Fire: warm flickering.
             let pal = [
                 (255u8, 40u8, 0u8),
                 (255, 90, 0),
@@ -235,7 +235,7 @@ async fn run_soft_inner(soft_id: u32, device_id: String, token: CancellationToke
             }
         }
         5 => {
-            // Sirena policial: azul/rojo alternando con negro breve.
+            // Police siren: blue/red alternating with brief black.
             let seq = [
                 (0u8, 0u8, 255u8),
                 (0, 0, 255),
@@ -257,7 +257,7 @@ async fn run_soft_inner(soft_id: u32, device_id: String, token: CancellationToke
             }
         }
         6 => {
-            // Océano: cyan <-> azul ondulando.
+            // Ocean: cyan <-> blue waving.
             let mut t = 0f32;
             loop {
                 let h = 180.0 + 40.0 * t.sin();
@@ -270,7 +270,7 @@ async fn run_soft_inner(soft_id: u32, device_id: String, token: CancellationToke
             }
         }
         7 => {
-            // Estroboscópico: blanco parpadeando (alterna brillo 100/0).
+            // Strobe: white flickering (alternates brightness 100/0).
             color(id, 255, 255, 255).await;
             let mut on = true;
             loop {
@@ -282,7 +282,7 @@ async fn run_soft_inner(soft_id: u32, device_id: String, token: CancellationToke
             }
         }
         8 => {
-            // Tormenta: fondo azul noche con relámpagos blancos aleatorios.
+            // Storm: night blue background with random white lightning.
             let mut seed = 0xBEEFu32;
             loop {
                 seed = seed.wrapping_mul(1103515245).wrapping_add(12345);
@@ -306,7 +306,7 @@ async fn run_soft_inner(soft_id: u32, device_id: String, token: CancellationToke
             }
         }
         9 => {
-            // Fiesta disco: color saturado aleatorio.
+            // Disco party: random saturated color.
             let mut seed = 0x0D15C0u32;
             loop {
                 seed = seed.wrapping_mul(1103515245).wrapping_add(12345);
@@ -318,7 +318,7 @@ async fn run_soft_inner(soft_id: u32, device_id: String, token: CancellationToke
             }
         }
         10 => {
-            // Amanecer/atardecer: noche azul <-> día naranja.
+            // Sunrise/sunset: night blue <-> day orange.
             let mut t = 0f32;
             loop {
                 let phase = (t.sin() + 1.0) / 2.0;
@@ -332,11 +332,11 @@ async fn run_soft_inner(soft_id: u32, device_id: String, token: CancellationToke
             }
         }
         11 => {
-            // Neón cyberpunk: magenta <-> cyan suave.
+            // Neon cyberpunk: magenta <-> cyan smooth.
             cycle_smooth(id, &[(255, 0, 150), (0, 255, 255)], 1600, &token).await;
         }
         12 => {
-            // Miami: aqua, verde pastel, amarillo, magenta suave.
+            // Miami: aqua, pastel green, yellow, soft magenta.
             cycle_smooth(
                 id,
                 &[(0, 190, 200), (150, 235, 175), (255, 215, 0), (255, 0, 180)],
@@ -346,8 +346,8 @@ async fn run_soft_inner(soft_id: u32, device_id: String, token: CancellationToke
             .await;
         }
         13 => {
-            // Bandera banda diagonal: banda barriendo (LMOD 8) alternando celeste/blanco.
-            // (Sin letras de otro color: el firmware no tiene capa de fondo — BASECO inerte.)
+            // Flag diagonal band: band sweeping (LMOD 8) alternating light blue/white.
+            // (Without letters of another color: the firmware has no background layer — BASECO inert.)
             run_two_color(
                 8,
                 (0x75, 0xAA, 0xDB),
