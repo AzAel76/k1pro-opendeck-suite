@@ -42,7 +42,7 @@ fn device_info_to_candidate(dev: HidDeviceInfo) -> Option<CandidateDevice> {
     Some(CandidateDevice { id, dev, kind })
 }
 
-/// Returns devices that matches known pid/vid pairs
+/// Returns devices that match known pid/vid pairs
 async fn get_candidates() -> Result<Vec<CandidateDevice>, MirajazzError> {
     log::info!("Looking for candidate devices");
 
