@@ -1,66 +1,32 @@
-# Créditos y fuentes
+# Credits and sources
 
-## Protocolo del K1 Pro
+## K1 Pro protocol
 
-El protocolo USB/HID propio del HOTSPOTEK / Mirabox Stream Dock K1 Pro **no está
-documentado públicamente** por el fabricante (confirmado por su staff en su Discord
-oficial: no hay planes de publicar especificaciones). El protocolo "CRT" usado en
-`opendeck-k1pro-plugin` se obtuvo por **ingeniería inversa**, principalmente:
+The HOTSPOTEK / Mirabox Stream Dock K1 Pro's own USB/HID protocol is **not publicly documented** by the manufacturer (confirmed by their staff in their official Discord: there are no plans to publish specifications). The "CRT" protocol used in `opendeck-k1pro-plugin` was obtained by **reverse engineering**, mainly through:
 
-- Captura y desminificación del configurador oficial WebHID (la app web que usa el
-  fabricante para configurar el dispositivo desde el navegador).
-- Comparación contra el protocolo ya documentado de dispositivos hermanos de la misma
-  familia (Mirabox/Ajazz "akp1xx"/"akp0xx") en el proyecto `mirajazz`.
+- Capturing and de-minifying the official WebHID configurator (the web app the manufacturer uses to configure the device from the browser).
+- Comparison against the already-documented protocol of sibling devices in the same family (Mirabox/Ajazz "akp1xx"/"akp0xx") in the `mirajazz` project.
 
-## `opendeck-k1pro-plugin` (el driver)
+## `opendeck-k1pro-plugin` (the driver)
 
-- Es un **fork de `opendeck-akp153`**, de **Andrey Viktorov ([4ndv](https://github.com/4ndv))**
-  — GPL-3.0. Adaptado al layout y PID específicos del K1 Pro (ver el `README.md` del
-  plugin para el detalle de qué se cambió).
-- Usa **[`mirajazz`](https://github.com/4ndv/mirajazz)** (vendoreada en
-  `vendor-mirajazz/`), también de 4ndv — **MPL-2.0**, compatible con el GPL-3.0 del resto
-  del proyecto. `mirajazz` es a su vez un hard-fork de
-  [`elgato-streamdeck`](https://github.com/streamduck-org/elgato-streamdeck)
-  (streamduck-org), con el código específico de Elgato removido y soporte para
-  dispositivos Mirabox/Ajazz agregado.
+- It is a **fork of `opendeck-akp153`**, by **Andrey Viktorov ([4ndv](https://github.com/4ndv))** — GPL-3.0. Adapted to the K1 Pro's specific layout and PID (see the plugin's `README.md` for details on what was changed).
+- It uses **[`mirajazz`](https://github.com/4ndv/mirajazz)** (vendored in `vendor-mirajazz/`), also by 4ndv — **MPL-2.0**, compatible with the project's GPL-3.0. `mirajazz` is in turn a hard-fork of
+  [`elgato-streamdeck`](https://github.com/streamduck-org/elgato-streamdeck) (streamduck-org), with Elgato-specific code removed and support for Mirabox/Ajazz devices added.
 
 ## `opendeck-key-macro`
 
-- Usa **[`ydotool`](https://github.com/ReimuNotMoe/ydotool)** (Reimu NotMoe — licencia MIT)
-  para simular teclado a nivel kernel (`/dev/uinput`), necesario porque la alternativa
-  estándar de OpenDeck (`enigo`, vía X11/XTest) no llega a ventanas Wayland nativas.
-- Las fuentes embebidas en `assets/fonts/` (`Regular.ttf`, `Bold.ttf`, `Italic.ttf`,
-  `BoldItalic.ttf`) son **DejaVu Sans**, derivadas de Bitstream Vera —
-  Copyright (c) 2003 Bitstream, Inc., cambios de DejaVu en dominio público, bajo la
-  licencia Bitstream Vera (libre redistribución; el único requisito es no llamar a una
-  fuente modificada "Bitstream" o "Vera" — acá no se modificaron). Fuente:
-  [dejavu-fonts.github.io](https://dejavu-fonts.github.io/).
+- It uses **[`ydotool`](https://github.com/ReimuNotMoe/ydotool)** (Reimu NotMoe — MIT license) to simulate keyboard input at the kernel level (`/dev/uinput`), necessary because OpenDeck's standard alternative (`enigo`, via X11/XTest) does not reach native Wayland windows.
+- The fonts embedded in `assets/fonts/` (`Regular.ttf`, `Bold.ttf`, `Italic.ttf`, `BoldItalic.ttf`) are **DejaVu Sans**, derived from Bitstream Vera — Copyright (c) 2003 Bitstream, Inc.; DejaVu changes are public domain, distributed under the Bitstream Vera license (free redistribution; the only requirement is not to call a modified font "Bitstream" or "Vera" — these were not modified here). Source: [dejavu-fonts.github.io](https://dejavu-fonts.github.io/).
 
 ## `opendeck-tradingview`
 
-- Usa **[`ydotool`](https://github.com/ReimuNotMoe/ydotool)**, mismo mecanismo y misma
-  licencia (MIT) que `opendeck-key-macro`.
-- Los **atajos de teclado** (qué tecla hace qué) son los oficiales publicados por
-  TradingView en [tradingview.com/support/shortcuts](https://es.tradingview.com/support/shortcuts/).
-- Los **íconos** de las 54 acciones son ilustraciones de **TradingView, Inc.**, extraídas
-  en vivo del DOM real de la app de escritorio (barra de herramientas del chart y página de
-  atajos) vía Chrome DevTools Protocol — no están empaquetados en la app, TradingView no
-  publica un asset pack de sus íconos. Se usan acá únicamente para identificar visualmente
-  cada acción dentro de este plugin de interoperabilidad. **"TradingView" es marca
-  registrada de TradingView, Inc.** Este proyecto no está afiliado, respaldado ni
-  patrocinado por TradingView, Inc.
-- Las 34 acciones sin ícono propio en TradingView usan la misma fuente DejaVu Sans
-  (`Bold.ttf`) de `opendeck-key-macro`, ver arriba.
+- It uses **[`ydotool`](https://github.com/ReimuNotMoe/ydotool)**, the same mechanism and MIT license as `opendeck-key-macro`.
+- The **keyboard shortcuts** (which key does what) are the official ones published by TradingView at [tradingview.com/support/shortcuts](https://es.tradingview.com/support/shortcuts/).
+- The **icons** for the 54 actions are illustrations from **TradingView, Inc.**, extracted live from the real DOM of the desktop app (chart toolbar and shortcuts page) via the Chrome DevTools Protocol — they are not packaged with the app, and TradingView does not publish an asset pack of its icons. They are used here only to visually identify each action within this interoperability plugin. **"TradingView" is a registered trademark of TradingView, Inc.** This project is not affiliated with, endorsed by, or sponsored by TradingView, Inc.
+- The 34 actions that do not have their own icon in TradingView use the same DejaVu Sans font (`Bold.ttf`) from `opendeck-key-macro` (see above).
 
-## Todos los plugins
+## All plugins
 
-- **[`openaction`](https://crates.io/crates/openaction)**: crate Rust que implementa el
-  protocolo de comunicación (WebSocket) entre un plugin y OpenDeck/Stream Deck — usado
-  como base de los 5 plugins (manejo de eventos `keyDown`, `willAppear`, `setImage`,
-  `setTitle`, etc.).
-- **[OpenDeck](https://github.com/nekename/OpenDeck)** (nekename): el software host para
-  el que están escritos todos estos plugins.
-- Resto de dependencias de Rust (`image`, `imageproc`, `ab_glyph`, `tokio`, `serde`,
-  `base64`, `simplelog`, etc.): cada una bajo su propia licencia MIT/Apache-2.0 dual,
-  estándar en el ecosistema Rust — ver `Cargo.lock` de cada plugin para el árbol completo
-  de versiones exactas.
+- **[`openaction`](https://crates.io/crates/openaction)**: a Rust crate that implements the communication protocol (WebSocket) between a plugin and OpenDeck/Stream Deck — used as the base for the five plugins (handling events like `keyDown`, `willAppear`, `setImage`, `setTitle`, etc.).
+- **[OpenDeck](https://github.com/nekename/OpenDeck)** (nekename): the host software for which all these plugins are written.
+- The rest of the Rust dependencies (`image`, `imageproc`, `ab_glyph`, `tokio`, `serde`, `base64`, `simplelog`, etc.): each is under its own MIT/Apache-2.0 dual license, standard in the Rust ecosystem — see each plugin's `Cargo.lock` for the full dependency tree and exact versions.
