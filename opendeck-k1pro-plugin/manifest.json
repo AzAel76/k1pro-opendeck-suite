@@ -16,10 +16,10 @@
   ],
   "Actions": [
     {
-      "Name": "K1 Pro: Color RGB (ciclo)",
+      "Name": "K1 Pro: RGB Color (cycle)",
       "UUID": "com.community.opendeck-k1pro.rgbcolor",
       "Icon": "assets/icon_color",
-      "Tooltip": "Cada pulsación avanza al siguiente color del anillo RGB (16 colores + arco iris)",
+      "Tooltip": "Each press advances to the next color of the RGB ring (16 colors + rainbow)",
       "PropertyInspectorPath": "pi/color.html",
       "Controllers": ["Keypad", "Encoder"],
       "States": [{ "Image": "assets/icon_color", "TitleAlignment": "middle" }],
@@ -28,18 +28,18 @@
         "Icon": "assets/icon_color",
         "StackColor": "#FF3030",
         "TriggerDescription": {
-          "Rotate": "Avanza/retrocede el color (derecha=siguiente, izquierda=anterior)",
-          "Push": "Avanza al siguiente color",
-          "Touch": "No usado",
-          "LongTouch": "No usado"
+          "Rotate": "Advance/step back the color (right=next, left=previous)",
+          "Push": "Advance to the next color",
+          "Touch": "Not used",
+          "LongTouch": "Not used"
         }
       }
     },
     {
-      "Name": "K1 Pro: Efecto RGB (ciclo)",
+      "Name": "K1 Pro: RGB Effect (cycle)",
       "UUID": "com.community.opendeck-k1pro.rgbeffect",
       "Icon": "assets/icon_effect",
-      "Tooltip": "Cada pulsación avanza al siguiente efecto del anillo (estático…onda)",
+      "Tooltip": "Each press advances to the next ring effect (static...wave)",
       "PropertyInspectorPath": "pi/effect.html",
       "Controllers": ["Keypad", "Encoder"],
       "States": [{ "Image": "assets/icon_effect", "TitleAlignment": "middle" }],
@@ -48,18 +48,18 @@
         "Icon": "assets/icon_effect",
         "StackColor": "#FFD228",
         "TriggerDescription": {
-          "Rotate": "Avanza/retrocede el efecto",
-          "Push": "Avanza al siguiente efecto",
-          "Touch": "No usado",
-          "LongTouch": "No usado"
+          "Rotate": "Advance/step back the effect",
+          "Push": "Advance to the next effect",
+          "Touch": "Not used",
+          "LongTouch": "Not used"
         }
       }
     },
     {
-      "Name": "K1 Pro: Brillo RGB (ciclo)",
+      "Name": "K1 Pro: RGB Brightness (cycle)",
       "UUID": "com.community.opendeck-k1pro.rgbbright",
       "Icon": "assets/icon_bright",
-      "Tooltip": "Cada pulsación avanza al siguiente nivel de brillo (20/40/60/80/100%)",
+      "Tooltip": "Each press advances to the next brightness level (20/40/60/80/100%)",
       "PropertyInspectorPath": "pi/bright.html",
       "Controllers": ["Keypad", "Encoder"],
       "States": [{ "Image": "assets/icon_bright", "TitleAlignment": "middle" }],
@@ -68,18 +68,18 @@
         "Icon": "assets/icon_bright",
         "StackColor": "#FFC83C",
         "TriggerDescription": {
-          "Rotate": "Avanza/retrocede el nivel de brillo",
-          "Push": "Avanza al siguiente nivel de brillo",
-          "Touch": "No usado",
-          "LongTouch": "No usado"
+          "Rotate": "Advance/step back the brightness level",
+          "Push": "Advance to the next brightness level",
+          "Touch": "Not used",
+          "LongTouch": "Not used"
         }
       }
     },
     {
-      "Name": "K1 Pro: Velocidad RGB (ciclo)",
+      "Name": "K1 Pro: RGB Speed (cycle)",
       "UUID": "com.community.opendeck-k1pro.rgbspeed",
       "Icon": "assets/icon_speed",
-      "Tooltip": "Cada pulsación avanza a la siguiente velocidad del efecto",
+      "Tooltip": "Each press advances to the next effect speed",
       "PropertyInspectorPath": "pi/speed.html",
       "Controllers": ["Keypad", "Encoder"],
       "States": [{ "Image": "assets/icon_speed", "TitleAlignment": "middle" }],
@@ -88,18 +88,18 @@
         "Icon": "assets/icon_speed",
         "StackColor": "#50C8E6",
         "TriggerDescription": {
-          "Rotate": "Avanza/retrocede la velocidad",
-          "Push": "Avanza a la siguiente velocidad",
-          "Touch": "No usado",
-          "LongTouch": "No usado"
+          "Rotate": "Advance/step back the speed",
+          "Push": "Advance to the next speed",
+          "Touch": "Not used",
+          "LongTouch": "Not used"
         }
       }
     },
     {
-      "Name": "K1 Pro: Animación RGB",
+      "Name": "K1 Pro: RGB Animation",
       "UUID": "com.community.opendeck-k1pro.rgbanim",
       "Icon": "assets/icon_effect",
-      "Tooltip": "Elegí un efecto del anillo de una lista (rainbow del firmware o animaciones por software) y se aplica al pulsar",
+      "Tooltip": "Choose a ring effect from a list (firmware rainbow or software animations); applied when pressed",
       "PropertyInspectorPath": "pi/anim-v5.html",
       "Controllers": ["Keypad", "Encoder"],
       "States": [{ "Image": "assets/icon_effect", "TitleAlignment": "middle" }],
@@ -108,10 +108,10 @@
         "Icon": "assets/icon_effect",
         "StackColor": "#FF7AD9",
         "TriggerDescription": {
-          "Rotate": "No usado",
-          "Push": "Aplica la animación elegida",
-          "Touch": "No usado",
-          "LongTouch": "No usado"
+          "Rotate": "Not used",
+          "Push": "Apply the selected animation",
+          "Touch": "Not used",
+          "LongTouch": "Not used"
         }
       }
     }
