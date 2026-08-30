@@ -20,70 +20,68 @@ pub static DEVICES: LazyLock<RwLock<HashMap<String, Device>>> =
     LazyLock::new(|| RwLock::new(HashMap::new()));
 pub static TOKENS: LazyLock<RwLock<HashMap<String, CancellationToken>>> =
     LazyLock::new(|| RwLock::new(HashMap::new()));
-/// Modo por device: true = STANDALONE (menús nativos del teclado), false = SOFTWARE (OpenDeck).
-/// Lo usan keepalive_task (para no mandar CONNECT en standalone) y device_events_task
-/// (para el toggle por gesto de knob y para saltear el dibujado de imágenes en standalone).
+/// Mode per device: true = STANDALONE (native keyboard menus), false = SOFTWARE (OpenDeck).
+/// Used by keepalive_task (to not send CONNECT in standalone) and device_events_task
+/// (for knob gesture toggle and to skip image drawing in standalone).
 pub static STANDALONE: LazyLock<RwLock<HashMap<String, bool>>> =
     LazyLock::new(|| RwLock::new(HashMap::new()));
 pub static TRACKER: LazyLock<Mutex<TaskTracker>> = LazyLock::new(|| Mutex::new(TaskTracker::new()));
-/// Serialización del envío de imágenes. El problema que causaba glitches: OpenDeck manda
-/// set_image varias veces para la misma tecla (re-render al arrastrar acciones, etc.), y si
-/// cada uno dispara su propio flush (BAT+STP), las imágenes se mandan en ráfaga encimadas y
-/// el firmware se desincroniza. Solución "single-flight": un único flush por device puede
-/// estar corriendo a la vez; mientras corre, los set_image nuevos solo actualizan el cache y
-/// marcan FLUSH_DIRTY. Al terminar, si quedó dirty, se vuelve a mandar (la última versión).
-/// Así cada tecla se manda completa, una a la vez, nunca encimada.
+/// Serialization of image sending. The problem that caused glitches: OpenDeck sends
+/// set_image multiple times for the same key (re-render when dragging actions, etc.), and if
+/// each one triggers its own flush (BAT+STP), images are sent in an overlapped burst and
+/// firmware loses sync. "Single-flight" solution: only one flush per device can run at a time;
+/// while it runs, new set_images only update the cache and mark FLUSH_DIRTY. When done, if
+/// still dirty, it sends again (the latest version). This way each key is sent complete, one
+/// at a time, never overlapped.
 pub static FLUSH_RUNNING: LazyLock<RwLock<HashMap<String, bool>>> =
     LazyLock::new(|| RwLock::new(HashMap::new()));
 pub static FLUSH_DIRTY: LazyLock<RwLock<HashMap<String, bool>>> =
     LazyLock::new(|| RwLock::new(HashMap::new()));
-/// Marca de tiempo del último set_image encolado por device. El flush espera hasta que
-/// pase FLUSH_DEBOUNCE_MS SIN nuevas imágenes (ventana de quietud), así agrupa TODA la
-/// ráfaga aunque la codificación tarde. Sin esto, con un encoder lento la ráfaga dura más
-/// que el debounce y el flush sale en tandas parciales (se veían solo las últimas teclas).
+/// Timestamp of the last set_image queued per device. The flush waits until FLUSH_DEBOUNCE_MS
+/// passes WITHOUT new images (quiet window), so it groups the ENTIRE burst even if encoding takes time.
+/// Without this, with a slow encoder the burst lasts longer than the debounce and flush goes in
+/// partial batches (only the last keys were seen). 
 pub static LAST_QUEUED: LazyLock<RwLock<HashMap<String, std::time::Instant>>> =
     LazyLock::new(|| RwLock::new(HashMap::new()));
-/// Ventana de quietud, PERO con techo (ver el spawn en `set_image`): el flush sale como
-/// máximo a los FLUSH_DEBOUNCE_MS de haber empezado a esperar, aunque sigan llegando
-/// imágenes sin pausa. Antes era un debounce "puro" (espera indefinida hasta quietud), y
-/// con un GIF animándose OpenDeck manda frames sin parar — nunca hay quietud — así que el
-/// plugin se quedaba esperando para siempre y la animación no se veía (quedaba en el
-/// último frame estático). Con el techo, cada ventana manda lo último disponible.
+/// Quiet window, BUT with a ceiling (see the spawn in `set_image`): flush goes at most
+/// FLUSH_DEBOUNCE_MS after starting to wait, even if images keep arriving without pause. Before it was
+/// "pure" debounce (wait indefinitely for quiet), and with an animated GIF OpenDeck sends frames constantly —
+/// there's never quiet — so the plugin would wait forever and the animation wouldn't show (stayed on
+/// last static frame). With the ceiling, each window sends what's available.
 const FLUSH_DEBOUNCE_MS: u64 = 40;
 
-/// Índice de ciclo (color/efecto/brillo/velocidad) por "device:acción", para que cada
-/// pulsación (o cada "tick" de giro de knob) avance/retroceda al siguiente valor sin
-/// necesidad de abrir el property inspector. i64 porque el giro de un knob hacia la
-/// izquierda debe poder RETROCEDER el índice (ticks negativos).
+/// Cycle index (color/effect/brightness/speed) per "device:action", so each
+/// press (or each knob twist "tick") advances/rewinds to the next value without
+/// needing to open the property inspector. i64 because a knob twist to the
+/// left must be able to REWIND the index (negative ticks).
 pub static CYCLE_IDX: LazyLock<RwLock<HashMap<String, i64>>> =
     LazyLock::new(|| RwLock::new(HashMap::new()));
 
-/// Token de la animación software en curso (una a la vez para todo el device). Activar otra
-/// animación —o cualquier acción RGB manual— cancela la anterior con este token.
+/// Token of the current software animation (one at a time per device). Starting another
+/// animation — or any manual RGB action — cancels the previous one with this token.
 pub static ANIM_TOKEN: LazyLock<Mutex<Option<CancellationToken>>> =
     LazyLock::new(|| Mutex::new(None));
 
-/// Cancela la animación software en curso (si hay).
+/// Cancels the current software animation (if any).
 async fn stop_anim() {
     if let Some(tok) = ANIM_TOKEN.lock().await.take() {
         tok.cancel();
     }
 }
 
-/// Lista para el modo "ciclar" de la acción Animación RGB: todas las de firmware y después
-/// las software, en el mismo orden que el selector del property inspector (pi/anim.html).
+/// List for the "cycle" mode of the RGB Animation action: all firmware and then
+/// software, in the same order as the property inspector selector (pi/anim.html).
 const ANIM_CYCLE: [&str; 28] = [
     "fw:1", "fw:2", "fw:3", "fw:4", "fw:5", "fw:6", "fw:7", "fw:8", "fw:9", "fw:10", "fw:11",
     "fw:12", "fw:13", "fw:14", "fw:15", "sw:1", "sw:2", "sw:3", "sw:4", "sw:5", "sw:6", "sw:7",
     "sw:8", "sw:9", "sw:10", "sw:11", "sw:12", "sw:13",
 ];
 
-/// Resuelve el device (el del evento o el único conectado) y activa la animación según la
-/// config del property inspector: `anim` = "fw:<lmod>" | "sw:<id>" | "cycle" (cada pulsación
-/// pasa a la siguiente de ANIM_CYCLE; `step` permite avanzar/retroceder de a varias con el
-/// giro de knob). Colores, solo efectos de firmware: `colormode` = "rainbow" (default) |
-/// "custom" + `fxcolor` (COLOR sw=1). NO hay color de fondo/letras separado: BASECO es
-/// inerte en este firmware (validado en hardware 2026-07-19, k1pro_letras_test2).
+/// Resolves the device (from the event or the only one connected) and starts the animation according to
+/// property inspector config: `anim` = "fw:<lmod>" | "sw:<id>" | "cycle" (each press goes to the next in ANIM_CYCLE;
+/// `step` allows advancing/rewinding by several with knob twist). Colors, firmware effects only: `colormode` = "rainbow" (default) |
+/// "custom" + `fxcolor` (COLOR sw=1). NO separate background/letter color: BASECO is
+/// inert in this firmware (validated on hardware 2026-07-19, k1pro_letras_test2).
 async fn handle_anim(device_key: &str, settings: &openaction::SettingsValue, step: i64) {
     let device_id = {
         let devices = DEVICES.read().await;
@@ -93,15 +91,15 @@ async fn handle_anim(device_key: &str, settings: &openaction::SettingsValue, ste
             match devices.keys().next() {
                 Some(k) => k.clone(),
                 None => {
-                    log::warn!("animación RGB sin device conectado");
+                    log::warn!("RGB animation with no device connected");
                     return;
                 }
             }
         }
     };
 
-    // Log de diagnóstico: exactamente qué settings llegan en cada pulsación (si acá no
-    // aparece "cycle"/colores que el PI muestra, el problema es el guardado del PI, no esto).
+    // Diagnostic log: exactly what settings arrive on each press (if "cycle"/colors that the PI shows
+    // don't appear here, the problem is PI saving, not this).
     log::info!("rgbanim settings: {}", settings);
 
     let mut spec = settings
@@ -114,14 +112,14 @@ async fn handle_anim(device_key: &str, settings: &openaction::SettingsValue, ste
         let idx = map.entry(format!("{device_id}:animcycle")).or_insert(0);
         spec = ANIM_CYCLE[wrap_idx(*idx, ANIM_CYCLE.len())].to_string();
         *idx += step;
-        log::info!("Ciclo de animación → {}", spec);
+        log::info!("Animation cycle → {}", spec);
     }
 
-    // Cancelar la animación anterior y registrar la nueva BAJO EL MISMO LOCK. Antes se hacía
-    // stop_anim() suelto y después se guardaba el token nuevo: si dos pulsaciones entraban
-    // casi juntas (ciclando rápido), la segunda podía pisar el token de la primera SIN
-    // cancelarla → loop huérfano corriendo para siempre (síntoma real: fuegos artificiales
-    // "se vuelve celeste/blanco" a los 1.5 s, era la bandera vieja repintando el COLOR).
+    // Cancel the previous animation and register the new one UNDER THE SAME LOCK. Before we did
+    // stop_anim() loose and then saved the new token: if two presses came in quick succession
+    // (cycling fast), the second could overwrite the first's token WITHOUT canceling it → orphan
+    // loop running forever (real symptom: fireworks "turns light blue/white" at 1.5s, was the old
+    // flag redrawing the COLOR).
     let mut anim_guard = ANIM_TOKEN.lock().await;
     if let Some(tok) = anim_guard.take() {
         tok.cancel();
@@ -132,24 +130,24 @@ async fn handle_anim(device_key: &str, settings: &openaction::SettingsValue, ste
                 .get("fxcolor")
                 .and_then(|v| v.as_str())
                 .and_then(parse_hex_rgb),
-            _ => None, // rainbow multicolor del firmware
+            _ => None, // firmware multicolor rainbow
         };
         log::info!("Anim firmware lmod={} fx={:?}", lmod, fx);
         anim::apply_firmware(&device_id, lmod, fx).await;
     } else if let Some(sid) = spec.strip_prefix("sw:").and_then(|s| s.parse::<u32>().ok()) {
-        log::info!("Anim software sw:{} (los colores del PI no aplican a estas)", sid);
+        log::info!("Anim software sw:{} (PI colors don't apply to these)", sid);
         let token = CancellationToken::new();
         *anim_guard = Some(token.clone());
         let tracker = TRACKER.lock().await.clone();
         tracker.spawn(anim::run_soft(sid, device_id, token));
     } else if spec == "custom" {
-        // Custom: efecto de firmware elegido + 2 colores que alternan cada 1.5 s.
-        // (Sin "letras": el firmware no tiene capa de fondo separada, BASECO inerte.)
+        // Custom: chosen firmware effect + 2 colors that alternate every 1.5s.
+        // (No "letters": firmware has no separate background layer, BASECO inert.)
         let lmod = settings
             .get("customfx")
             .and_then(|v| v.as_str())
             .and_then(|s| s.parse::<u8>().ok())
-            .unwrap_or(8); // banda diagonal por defecto
+            .unwrap_or(8); // diagonal band by default
         let ca = settings
             .get("custa")
             .and_then(|v| v.as_str())
@@ -160,7 +158,7 @@ async fn handle_anim(device_key: &str, settings: &openaction::SettingsValue, ste
             .and_then(|v| v.as_str())
             .and_then(parse_hex_rgb)
             .unwrap_or((255, 255, 255));
-        log::info!("Anim custom lmod={} efectoA={:?} efectoB={:?}", lmod, ca, cb);
+        log::info!("Anim custom lmod={} effectA={:?} effectB={:?}", lmod, ca, cb);
         let token = CancellationToken::new();
         *anim_guard = Some(token.clone());
         let tracker = TRACKER.lock().await.clone();
@@ -168,41 +166,41 @@ async fn handle_anim(device_key: &str, settings: &openaction::SettingsValue, ste
     }
 }
 
-/// Módulo "matemático" (siempre da resultado en [0, len)), a diferencia de `%` en Rust que
-/// puede devolver negativo. Lo necesita el giro de knob hacia atrás (step negativo).
+/// "Mathematical" modulo (always returns result in [0, len)), unlike `%` in Rust which
+/// can return negative. Needed for knob twist backwards (negative step).
 fn wrap_idx(idx: i64, len: usize) -> usize {
     let len = len as i64;
     (((idx % len) + len) % len) as usize
 }
 
-/// 16 colores sólidos predefinidos para el ciclo de "K1 Pro: Color RGB".
+/// 16 solid predefined colors for the "K1 Pro: RGB Color" cycle.
 const COLOR_PALETTE: [(u8, u8, u8); 16] = [
-    (255, 0, 0),     // Rojo
-    (255, 80, 0),    // Naranja
-    (255, 170, 0),   // Ámbar
-    (255, 255, 0),   // Amarillo
-    (170, 255, 0),   // Verde lima
-    (0, 255, 0),     // Verde
-    (0, 255, 140),   // Verde agua
-    (0, 255, 255),   // Cian
-    (0, 140, 255),   // Celeste
-    (0, 0, 255),     // Azul
-    (140, 0, 255),   // Violeta
+    (255, 0, 0),     // Red
+    (255, 80, 0),    // Orange
+    (255, 170, 0),   // Amber
+    (255, 255, 0),   // Yellow
+    (170, 255, 0),   // Lime green
+    (0, 255, 0),     // Green
+    (0, 255, 140),   // Sea green
+    (0, 255, 255),   // Cyan
+    (0, 140, 255),   // Light blue
+    (0, 0, 255),     // Blue
+    (140, 0, 255),   // Violet
     (255, 0, 255),   // Magenta
-    (255, 0, 140),   // Rosa
-    (255, 255, 255), // Blanco
-    (255, 60, 60),   // Rojo cálido
-    (60, 255, 200),  // Mix verde-cian
+    (255, 0, 140),   // Pink
+    (255, 255, 255), // White
+    (255, 60, 60),   // Warm red
+    (60, 255, 200),  // Green-cyan mix
 ];
 
-/// Niveles de brillo del ciclo (0-100).
+/// Brightness levels for the cycle (0-100).
 const BRIGHT_LEVELS: [u8; 5] = [20, 40, 60, 80, 100];
 
-/// Cantidad de efectos del ciclo "Efecto RGB" (0=estático … 6=fuente colorida). El firmware
-/// soporta 0..15; ver la tabla real en set_ring_effect. La acción "Animación RGB" da los 15.
+/// Number of effects in the "RGB Effect" cycle (0=static … 6=colorful fountain). Firmware
+/// supports 0..15; see the actual table in set_ring_effect. The "RGB Animation" action gives all 15.
 const EFFECT_COUNT: usize = 7;
 
-/// Niveles de velocidad del ciclo (1=lento … 10=rápido).
+/// Speed levels for the cycle (1=slow … 10=fast).
 const SPEED_LEVELS: [u8; 5] = [1, 3, 5, 7, 10];
 
 struct GlobalEventHandler {}
@@ -239,7 +237,7 @@ impl openaction::GlobalEventHandler for GlobalEventHandler {
             return Ok(());
         }
 
-        // En standalone no escribimos al device (el firmware maneja sus propios menús)
+        // In standalone we don't write to device (firmware manages its own menus)
         if STANDALONE.read().await.get(&event.device).copied().unwrap_or(false) {
             log::debug!("Device in standalone, skipping set_image");
             return Ok(());
@@ -248,7 +246,7 @@ impl openaction::GlobalEventHandler for GlobalEventHandler {
         let id = event.device.clone();
 
         if let Some(device) = DEVICES.read().await.get(&event.device) {
-            // Acumular la imagen en el cache del device SIN hacer flush todavía.
+            // Accumulate the image in device cache WITHOUT flushing yet.
             handle_set_image_no_flush(device, &id, event)
                 .await
                 .map_err(async |err| handle_error(&id, err).await)
@@ -258,16 +256,16 @@ impl openaction::GlobalEventHandler for GlobalEventHandler {
             return Ok(());
         }
 
-        // Marcar que hay algo para mandar y registrar el momento (para la ventana de quietud).
+        // Mark that there's something to send and record the time (for the quiet window).
         *FLUSH_DIRTY.write().await.entry(id.clone()).or_insert(true) = true;
         LAST_QUEUED
             .write()
             .await
             .insert(id.clone(), std::time::Instant::now());
 
-        // Single-flight: si ya hay un flush corriendo para este device, NO lanzamos otro.
-        // El que está corriendo verá el dirty flag al terminar y volverá a mandar la última
-        // versión. Así nunca se solapan dos envíos a la vez (causa del glitch por ráfaga).
+        // Single-flight: if there's already a flush running for this device, DON'T spawn another.
+        // The one running will see the dirty flag when done and resend the latest version.
+        // This way two sends never overlap (cause of glitch from burst).
         {
             let running = FLUSH_RUNNING.read().await;
             if running.get(&id).copied().unwrap_or(false) {
@@ -280,11 +278,11 @@ impl openaction::GlobalEventHandler for GlobalEventHandler {
         let tracker = TRACKER.lock().await.clone();
         tracker.spawn(async move {
             loop {
-                // Ventana de quietud CON TECHO: esperamos hasta que pasen FLUSH_DEBOUNCE_MS
-                // desde la última imagen encolada (agrupa ráfagas cortas, ej. cargar un
-                // perfil con 6 teclas), pero NUNCA más de FLUSH_DEBOUNCE_MS desde que
-                // empezamos a esperar en esta vuelta. Sin el techo, una animación de GIF
-                // (que manda frames sin pausa) nunca daba quietud y el flush no salía nunca.
+                // Quiet window WITH CEILING: we wait until FLUSH_DEBOUNCE_MS passes
+                // since the last image queued (groups short bursts, e.g. loading a
+                // profile with 6 keys), but NEVER more than FLUSH_DEBOUNCE_MS since we
+                // started waiting in this iteration. Without the ceiling, a GIF animation
+                // (sending frames non-stop) never gets quiet and flush never goes out.
                 let wait_start = std::time::Instant::now();
                 loop {
                     let elapsed_since_last = LAST_QUEUED
@@ -302,19 +300,19 @@ impl openaction::GlobalEventHandler for GlobalEventHandler {
                         .max(1);
                     tokio::time::sleep(Duration::from_millis(remaining)).await;
                 }
-                // Tomamos el trabajo: limpiamos dirty antes de mandar.
+                // Take the work: clear dirty before sending.
                 *FLUSH_DIRTY.write().await.entry(flush_id.clone()).or_insert(false) = false;
 
                 if !STANDALONE.read().await.get(&flush_id).copied().unwrap_or(false) {
                     if let Some(device) = DEVICES.read().await.get(&flush_id) {
-                        // Procesa el último frame pendiente de cada botón y flushea (una sola vez).
+                        // Process the latest pending frame of each button and flush (once only).
                         if let Err(e) = flush_pending(device, &flush_id).await {
                             handle_error(&flush_id, e).await;
                         }
                     }
                 }
 
-                // ¿Llegó algo nuevo mientras mandábamos? Si sí, otra vuelta; si no, terminamos.
+                // Did something new arrive while we were sending? If yes, loop again; if no, done.
                 if FLUSH_DIRTY.read().await.get(&flush_id).copied().unwrap_or(false) {
                     continue;
                 }
@@ -333,7 +331,7 @@ impl openaction::GlobalEventHandler for GlobalEventHandler {
     ) -> EventHandlerResult {
         log::debug!("Asked to set brightness: {:#?}", event);
 
-        // En standalone no tocamos el device
+        // In standalone we don't touch the device
         if STANDALONE.read().await.get(&event.device).copied().unwrap_or(false) {
             return Ok(());
         }
@@ -354,7 +352,7 @@ impl openaction::GlobalEventHandler for GlobalEventHandler {
     }
 }
 
-/// Parsea "#rrggbb" o "rrggbb" a (r,g,b).
+/// Parses "#rrggbb" or "rrggbb" to (r,g,b).
 fn parse_hex_rgb(s: &str) -> Option<(u8, u8, u8)> {
     let s = s.trim().trim_start_matches('#');
     if s.len() != 6 {
@@ -367,12 +365,11 @@ fn parse_hex_rgb(s: &str) -> Option<(u8, u8, u8)> {
     ))
 }
 
-/// Aplica el ciclo de una acción RGB (color/efecto/brillo/velocidad), avanzando `step`
-/// posiciones desde el índice actual guardado en CYCLE_IDX (clave "device:acción").
-/// `step` = 1 para una pulsación (tecla o knob), o los `ticks` del giro de un knob (puede
-/// ser negativo para retroceder). Comparte esta lógica `key_down` y `dial_down`/`dial_rotate`,
-/// así que pulsar o girar el knob asignado a una acción RGB tiene el mismo efecto que
-/// pulsar la tecla correspondiente.
+/// Applies the cycle of an RGB action (color/effect/brightness/speed), advancing `step`
+/// positions from the current index stored in CYCLE_IDX (key "device:action").
+/// `step` = 1 for a press (key or knob), or the knob twist `ticks` (can be negative to rewind).
+/// This logic is shared by `key_down` and `dial_down`/`dial_rotate`, so pressing or twisting
+/// the knob assigned to an RGB action has the same effect as pressing the corresponding key.
 async fn apply_rgb_cycle(
     action: &str,
     cycle_key: String,
@@ -414,39 +411,38 @@ async fn apply_rgb_cycle(
 
 struct ActionEventHandler {}
 impl openaction::ActionEventHandler for ActionEventHandler {
-    /// Al pulsar una tecla con una acción RGB del K1 Pro, aplica el comando al anillo.
-    /// Las acciones leen su config del property inspector (event.payload.settings).
+    /// When pressing a key with an RGB action from the K1 Pro, applies the command to the ring.
+    /// Actions read their config from the property inspector (event.payload.settings).
     async fn key_down(
         &self,
         event: KeyEvent,
         _outbound: &mut OutboundEventManager,
     ) -> EventHandlerResult {
-        // Solo nos interesan nuestras acciones rgb*.
+        // Only interested in our rgb* actions.
         let action = event.action.rsplit('.').next().unwrap_or("");
         if !action.starts_with("rgb") {
             return Ok(());
         }
 
-        // Acción de animación: efecto fijo elegido en el PI, o modo "cycle" (cada pulsación
-        // pasa a la siguiente animación de la lista).
+        // Animation action: fixed effect chosen in PI, or "cycle" mode (each press goes to next animation in the list).
         if action == "rgbanim" {
             handle_anim(&event.device, &event.payload.settings, 1).await;
             return Ok(());
         }
-        // Cualquier otra acción RGB manual detiene la animación en curso.
+        // Any other manual RGB action stops the current animation.
         stop_anim().await;
 
         let devices = DEVICES.read().await;
-        // El device del evento, o el único conectado si OpenDeck no lo especifica.
+        // The device from the event, or the only one connected if OpenDeck doesn't specify.
         let device = devices
             .get(&event.device)
             .or_else(|| devices.values().next());
         let Some(device) = device else {
-            log::warn!("acción RGB sin device conectado");
+            log::warn!("RGB action with no device connected");
             return Ok(());
         };
 
-        // Cada pulsación avanza al siguiente valor del ciclo (no requiere abrir el PI).
+        // Each press advances to the next value in the cycle (no need to open PI).
         let cycle_key = format!("{}:{}", event.device, action);
         let res = match apply_rgb_cycle(action, cycle_key, device, 1).await {
             Some(r) => r,
@@ -460,13 +456,13 @@ impl openaction::ActionEventHandler for ActionEventHandler {
             None => Ok(()),
         };
         if let Err(e) = res {
-            log::warn!("acción RGB {action} falló: {e}");
+            log::warn!("RGB action {action} failed: {e}");
         }
         Ok(())
     }
 
-    /// Al PULSAR un knob con una acción RGB asignada: mismo efecto que pulsar la tecla
-    /// (avanza un paso en el ciclo de color/efecto/brillo/velocidad).
+    /// When PRESSING a knob with an RGB action assigned: same effect as pressing the key
+    /// (advances one step in the color/effect/brightness/speed cycle).
     async fn dial_down(
         &self,
         event: DialPressEvent,
@@ -488,20 +484,20 @@ impl openaction::ActionEventHandler for ActionEventHandler {
             .get(&event.device)
             .or_else(|| devices.values().next());
         let Some(device) = device else {
-            log::warn!("acción RGB (dial) sin device conectado");
+            log::warn!("RGB action (dial) with no device connected");
             return Ok(());
         };
 
         let cycle_key = format!("{}:{}", event.device, action);
         if let Some(Err(e)) = apply_rgb_cycle(action, cycle_key, device, 1).await {
-            log::warn!("acción RGB (dial) {action} falló: {e}");
+            log::warn!("RGB action (dial) {action} failed: {e}");
         }
         Ok(())
     }
 
-    /// Al GIRAR un knob con una acción RGB asignada: avanza/retrocede en el ciclo según el
-    /// signo de `ticks` (derecha = siguiente, izquierda = anterior). Permite cambiar color,
-    /// efecto, brillo o velocidad directamente girando el knob, sin pulsar nada.
+    /// When TWISTING a knob with an RGB action assigned: advance/rewind in the cycle based on
+    /// the sign of `ticks` (right = next, left = previous). Lets you change color,
+    /// effect, brightness or speed directly by twisting the knob, without pressing anything.
     async fn dial_rotate(
         &self,
         event: DialRotateEvent,
@@ -511,8 +507,8 @@ impl openaction::ActionEventHandler for ActionEventHandler {
         if !action.starts_with("rgb") || event.payload.ticks == 0 {
             return Ok(());
         }
-        // Girar un knob con rgbanim: en modo "cycle" avanza/retrocede animaciones según el
-        // giro; con un efecto fijo elegido no hace nada (reiniciarlo por tick sería molesto).
+        // Twisting a knob with rgbanim: in "cycle" mode advances/rewinds animations based on twist;
+        // with a fixed chosen effect it does nothing (restarting it per tick would be annoying).
         if action == "rgbanim" {
             let is_cycle =
                 event.payload.settings.get("anim").and_then(|v| v.as_str()) == Some("cycle");
@@ -533,24 +529,24 @@ impl openaction::ActionEventHandler for ActionEventHandler {
             .get(&event.device)
             .or_else(|| devices.values().next());
         let Some(device) = device else {
-            log::warn!("acción RGB (dial) sin device conectado");
+            log::warn!("RGB action (dial) with no device connected");
             return Ok(());
         };
 
         let cycle_key = format!("{}:{}", event.device, action);
         let step = event.payload.ticks as i64;
         if let Some(Err(e)) = apply_rgb_cycle(action, cycle_key, device, step).await {
-            log::warn!("acción RGB (dial rotate) {action} falló: {e}");
+            log::warn!("RGB action (dial rotate) {action} failed: {e}");
         }
         Ok(())
     }
 }
 
 async fn shutdown() {
-    // Cortar la animación software en curso: su loop corre en el TRACKER y si queda vivo,
-    // tracker.wait() no termina nunca y el proceso queda ZOMBIE tras cerrarse OpenDeck
-    // (visto en hardware: 4 procesos de versiones viejas pintando el anillo a la vez,
-    // saboteando todas las pruebas de color).
+    // Stop the current software animation: its loop runs in the TRACKER and if it stays alive,
+    // tracker.wait() won't finish and the process becomes ZOMBIE after OpenDeck closes
+    // (seen on hardware: 4 processes from old versions painting the ring at once,
+    // sabotaging all color tests).
     stop_anim().await;
 
     let tokens = TOKENS.write().await;
@@ -610,13 +606,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     log::info!("Waiting for tasks to finish");
 
     tracker.close();
-    // Red de seguridad anti-zombie: si alguna tarea queda colgada (p.ej. un write
-    // bloqueante al hidraw), salir igual en vez de vivir para siempre.
+    // Anti-zombie safety net: if any task hangs (e.g. blocking write to hidraw), exit anyway
+    // instead of living forever.
     if tokio::time::timeout(Duration::from_secs(5), tracker.wait())
         .await
         .is_err()
     {
-        log::warn!("Tareas colgadas tras 5s de shutdown; salida forzada");
+        log::warn!("Tasks hung after 5s of shutdown; forced exit");
         exit(0);
     }
 
