@@ -1,6 +1,6 @@
 {
   "Name": "Menu Navigator",
-  "Description": "Navega entre los Profiles de OpenDeck con los knobs: knob1 cicla entre menús principales, knob2 entre submenús (Profiles nombrados 'Menu - Submenu'), knob3 sube/baja el volumen general (presión=mute). El ciclo se actualiza solo al crear o borrar Profiles. Los tres knobs se sincronizan siempre con lo configurado en el Profile 'Default', así nunca hay que reasignarlos a mano en cada menú nuevo. Incluye un property inspector para crear menús/submenús nuevos sin salir del plugin.",
+  "Description": "Navigate OpenDeck Profiles with the knobs: knob1 cycles main menus, knob2 cycles submenus (Profiles named 'Menu - Submenu'), knob3 adjusts the volume",
   "Author": "community",
   "Version": "1.1.14",
   "PluginUUID": "com.community.opendeck-menu-navigator",
@@ -14,10 +14,10 @@
   ],
   "Actions": [
     {
-      "Name": "Navegador de Menú (knob1)",
+      "Name": "Menu Navigator (knob1)",
       "UUID": "com.community.opendeck-menu-navigator.menu",
       "Icon": "assets/icon_menu",
-      "Tooltip": "Asignala a un knob: cada giro/pulsación cambia al siguiente o anterior menú principal (grupo de Profiles)",
+      "Tooltip": "Assign it to a knob: each turn/press changes to the next or previous main menu (group of Profiles)",
       "PropertyInspectorPath": "pi/menu.html",
       "Controllers": ["Encoder"],
       "States": [{ "Image": "assets/icon_menu", "TitleAlignment": "middle" }],
@@ -26,18 +26,18 @@
         "Icon": "assets/icon_menu",
         "StackColor": "#5ABEFF",
         "TriggerDescription": {
-          "Rotate": "Siguiente/anterior menú principal (derecha=siguiente, izquierda=anterior)",
-          "Push": "Vuelve siempre al Profile 'Default'",
-          "Touch": "No usado",
-          "LongTouch": "No usado"
+          "Rotate": "Next/previous main menu (right=next, left=previous)",
+          "Push": "Always return to the 'Default' Profile",
+          "Touch": "Not used",
+          "LongTouch": "Not used"
         }
       }
     },
     {
-      "Name": "Navegador de Submenú (knob2)",
+      "Name": "Submenu Navigator (knob2)",
       "UUID": "com.community.opendeck-menu-navigator.submenu",
       "Icon": "assets/icon_submenu",
-      "Tooltip": "Asignala a un knob: cicla entre los Profiles que comparten el prefijo 'Menu - ' del menú activo",
+      "Tooltip": "Assign it to a knob: cycles among Profiles that share the 'Menu - ' prefix of the active menu",
       "PropertyInspectorPath": "pi/menu.html",
       "Controllers": ["Encoder"],
       "States": [{ "Image": "assets/icon_submenu", "TitleAlignment": "middle" }],
@@ -46,18 +46,18 @@
         "Icon": "assets/icon_submenu",
         "StackColor": "#FFB45A",
         "TriggerDescription": {
-          "Rotate": "Siguiente/anterior submenú dentro del menú activo",
-          "Push": "1 toque = primer submenú del grupo (función original) · 2 toques = acción elegible (default: apagar monitores) · 3+ toques = acción elegible (default: apagar la PC)",
-          "Touch": "No usado",
-          "LongTouch": "No usado"
+          "Rotate": "Next/previous submenu within the active menu",
+          "Push": "1 tap = first submenu of the group (original function) · 2 taps = selectable action (default: turn off monitors) · 3+ taps = selectable action (default: shut down the PC)",
+          "Touch": "Not used",
+          "LongTouch": "Not used"
         }
       }
     },
     {
-      "Name": "Volumen (knob3)",
+      "Name": "Volume (knob3)",
       "UUID": "com.community.opendeck-menu-navigator.volume",
       "Icon": "assets/icon_volume",
-      "Tooltip": "Asignala a un knob: gira para subir/bajar el volumen general, presioná para mutear/desmutear",
+      "Tooltip": "Assign it to a knob: turn to raise/lower system volume, press to mute/unmute",
       "Controllers": ["Encoder"],
       "States": [{ "Image": "assets/icon_volume", "TitleAlignment": "middle" }],
       "Encoder": {
@@ -65,10 +65,10 @@
         "Icon": "assets/icon_volume",
         "StackColor": "#5AFFA0",
         "TriggerDescription": {
-          "Rotate": "Sube/baja el volumen general (derecha=sube, izquierda=baja)",
-          "Push": "Mutea/desmutea el audio",
-          "Touch": "No usado",
-          "LongTouch": "No usado"
+          "Rotate": "Raise/lower system volume (right=increase, left=decrease)",
+          "Push": "Mute/unmute audio",
+          "Touch": "Not used",
+          "LongTouch": "Not used"
         }
       }
     }
