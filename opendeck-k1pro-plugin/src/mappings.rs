@@ -25,8 +25,8 @@ pub enum Kind {
     K1Pro,
 }
 
-pub const MIRABOX_VID: u16 = 0x5548;
-pub const K1PRO_PID: u16 = 0x1025;
+pub const MIRABOX_VID: u16 = 0x6603;
+pub const K1PRO_PID: u16 = 0x1015;
 
 // usage page 65440 (0xFFA0) y usage id 1
 pub const K1PRO_QUERY: DeviceQuery = DeviceQuery::new(65440, 1, MIRABOX_VID, K1PRO_PID);
