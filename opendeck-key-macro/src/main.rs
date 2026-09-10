@@ -17,11 +17,11 @@ static FONT_BOLD: &[u8] = include_bytes!("../assets/fonts/Bold.ttf");
 static FONT_ITALIC: &[u8] = include_bytes!("../assets/fonts/Italic.ttf");
 static FONT_BOLD_ITALIC: &[u8] = include_bytes!("../assets/fonts/BoldItalic.ttf");
 
-/// Alias cortos que el usuario puede escribir -> nombre de tecla que `ydotool` resuelve
-/// de verdad (son los nombres `KEY_*` de linux/input-event-codes.h sin el prefijo). Sin
-/// esta traducción, alias como "del" o "pgdw" no rompen el comando (ydotool no valida
-/// nombres de tecla y siempre devuelve exit 0) pero tampoco hacen nada: hay que mandar el
-/// nombre exacto que el binario reconoce.
+/// Short aliases the user can type -> the key name `ydotool` actually resolves
+/// (these are the `KEY_*` names from linux/input-event-codes.h without the prefix). Without
+/// this translation, aliases like "del" or "pgdw" don't break the command (ydotool doesn't
+/// validate key names and always returns exit 0) but they don't do anything either: you
+/// have to send the exact name the binary recognizes.
 const KEY_ALIASES: &[(&str, &str)] = &[
     ("del", "Delete"),
     ("delete", "Delete"),
@@ -47,8 +47,8 @@ const KEY_ALIASES: &[(&str, &str)] = &[
     ("windows", "Super"),
 ];
 
-/// Formas cortas para mostrar en el ícono de la tecla (no tienen que ser nombres válidos
-/// de `ydotool`, solo legibles).
+/// Short forms to display on the key icon (they don't have to be valid `ydotool`
+/// names, just readable).
 const LABEL_ALIASES: &[(&str, &str)] = &[
     ("del", "Del"),
     ("delete", "Del"),
@@ -84,10 +84,10 @@ fn lookup<'a>(table: &'a [(&str, &str)], token: &str) -> Option<&'a str> {
     table.iter().find(|(k, _)| *k == lower).map(|(_, v)| *v)
 }
 
-/// Convierte lo que escribió el usuario (ej. "ctrl+pgdw") en lo que `ydotool key` necesita
-/// recibir para de verdad mandar esa tecla (ej. "ctrl+PageDown"). Tokens que no están en
-/// el diccionario de alias se pasan tal cual: ya son nombres válidos para ydotool (letras,
-/// números, símbolos sueltos, F1..F24, o nombres completos como "Delete").
+/// Converts what the user typed (e.g. "ctrl+pgdw") into what `ydotool key` needs to
+/// receive to actually send that key (e.g. "ctrl+PageDown"). Tokens that aren't in
+/// the alias dictionary are passed through as-is: they're already valid ydotool names
+/// (letters, numbers, single symbols, F1..F24, or full names like "Delete").
 fn translate_combo(combo: &str) -> String {
     combo
         .split('+')
@@ -98,7 +98,7 @@ fn translate_combo(combo: &str) -> String {
         .join("+")
 }
 
-/// Texto corto para mostrar sobre el ícono de la tecla (ej. "ctrl+pgdw" -> "Ctrl+PgDn").
+/// Short text to display on the key icon (e.g. "ctrl+pgdw" -> "Ctrl+PgDn").
 fn pretty_label(combo: &str) -> String {
     combo
         .split('+')
@@ -133,7 +133,7 @@ async fn send_combo(combo: &str) {
     }
     let translated = translate_combo(combo);
     if let Err(e) = std::process::Command::new("ydotool").arg("key").arg(&translated).spawn() {
-        log::warn!("No pude simular '{combo}' (traducido: '{translated}'): ¿está instalado ydotool? Error: {e}");
+        log::warn!("Couldn't simulate '{combo}' (translated: '{translated}'): is ydotool installed? Error: {e}");
     }
 }
 
@@ -144,11 +144,11 @@ fn pick_font(bold: bool, italic: bool) -> FontRef<'static> {
         (false, true) => FONT_ITALIC,
         (false, false) => FONT_REGULAR,
     };
-    FontRef::try_from_slice(bytes).expect("fuente embebida inválida")
+    FontRef::try_from_slice(bytes).expect("invalid embedded font")
 }
 
-/// Escala la imagen para cubrir un cuadrado de `size`x`size` y recorta el sobrante
-/// centrado (mismo comportamiento que `background-size: cover`).
+/// Scales the image to cover a `size`x`size` square and crops the excess
+/// centered (same behavior as `background-size: cover`).
 fn cover_square(img: DynamicImage, size: u32) -> RgbImage {
     let (w, h) = (img.width().max(1), img.height().max(1));
     let scale = (size as f32 / w as f32).max(size as f32 / h as f32);
@@ -164,9 +164,9 @@ fn black_square(size: u32) -> RgbImage {
     RgbImage::from_pixel(size, size, Rgb([0, 0, 0]))
 }
 
-/// Parte `label` en líneas que entren en `max_width`, cortando por los separadores
-/// naturales del combo ('+'). Si una sola palabra no entra igual se deja (se recorta
-/// visualmente antes que perderla).
+/// Splits `label` into lines that fit within `max_width`, breaking at the combo's
+/// natural separators ('+'). If a single word still doesn't fit, it's left as-is (it
+/// gets visually clipped rather than dropped).
 fn wrap_label(label: &str, font: &FontRef<'static>, scale: PxScale, max_width: i32) -> Vec<String> {
     let mut lines = Vec::new();
     let mut current = String::new();
@@ -186,8 +186,8 @@ fn wrap_label(label: &str, font: &FontRef<'static>, scale: PxScale, max_width: i
     lines
 }
 
-/// Dibuja `label` centrado en el canvas, en blanco con un contorno negro simple (8
-/// copias desplazadas) para que se lea sobre cualquier imagen de fondo, no solo negro.
+/// Draws `label` centered on the canvas, in white with a simple black outline (8
+/// offset copies) so it reads over any background image, not just black.
 fn draw_centered_text(canvas: &mut RgbImage, label: &str, font: &FontRef<'static>, font_size: f32) {
     if label.is_empty() {
         return;
@@ -214,9 +214,9 @@ fn draw_centered_text(canvas: &mut RgbImage, label: &str, font: &FontRef<'static
     }
 }
 
-/// Genera el ícono completo de la tecla: imagen de fondo (la que subió el usuario, o negro
-/// liso) + el nombre del combo encima, en el tamaño/estilo elegidos. Devuelve una data URL
-/// JPEG lista para `set_image`.
+/// Generates the complete key icon: background image (the one the user uploaded, or
+/// plain black) + the combo name on top, in the chosen size/style. Returns a JPEG
+/// data URL ready for `set_image`.
 fn render_icon(combo: &str, icon_b64: Option<&str>, font_size: f32, bold: bool, italic: bool) -> Option<String> {
     let mut canvas = icon_b64
         .and_then(|b64| BASE64.decode(b64).ok())
@@ -246,17 +246,17 @@ async fn update_icon(context: &str, settings: &serde_json::Value, outbound: &mut
     let bold = settings.get("bold").and_then(|v| v.as_bool()).unwrap_or(true);
     let italic = settings.get("italic").and_then(|v| v.as_bool()).unwrap_or(false);
 
-    // Versiones viejas (1.0.0) usaban setTitle para mostrar el nombre; ese título queda
-    // guardado en el perfil del dispositivo y, si no se limpia, se sigue dibujando encima
-    // de la imagen (que ya tiene el texto adentro), duplicando la palabra una grande y otra
-    // chica superpuestas. Lo limpiamos siempre, sin importar qué versión lo haya dejado.
+    // Old versions (1.0.0) used setTitle to show the name; that title stays saved
+    // in the device profile and, if not cleared, keeps getting drawn on top of the
+    // image (which already has the text baked in), overlapping the word once large and
+    // once small. We always clear it, regardless of which version left it there.
     if let Err(e) = outbound.set_title(context.to_string(), None, None).await {
-        log::warn!("set_title (limpieza) falló para {context}: {e}");
+        log::warn!("set_title (cleanup) failed for {context}: {e}");
     }
 
     if let Some(data_url) = render_icon(combo, icon_b64, font_size, bold, italic) {
         if let Err(e) = outbound.set_image(context.to_string(), Some(data_url), None).await {
-            log::warn!("set_image falló para {context}: {e}");
+            log::warn!("set_image failed for {context}: {e}");
         }
     }
 }
@@ -266,22 +266,22 @@ impl openaction::GlobalEventHandler for GlobalEventHandler {}
 
 struct ActionEventHandler {}
 impl openaction::ActionEventHandler for ActionEventHandler {
-    /// Al pulsar la tecla: traduce el combo escrito por el usuario y lo manda con ydotool.
+    /// On key press: translates the combo the user typed and sends it with ydotool.
     async fn key_down(&self, event: KeyEvent, _outbound: &mut OutboundEventManager) -> EventHandlerResult {
         let combo = event.payload.settings.get("combo").and_then(|v| v.as_str()).unwrap_or("");
         send_combo(combo).await;
         Ok(())
     }
 
-    /// La tecla aparece (se asigna la acción, se carga el perfil): renderiza el ícono con
-    /// los settings actuales.
+    /// The key appears (the action is assigned, the profile is loaded): renders the icon
+    /// with the current settings.
     async fn will_appear(&self, event: AppearEvent, outbound: &mut OutboundEventManager) -> EventHandlerResult {
         update_icon(&event.context, &event.payload.settings, outbound).await;
         Ok(())
     }
 
-    /// El property inspector guardó settings (combo, ícono propio, tamaño, bold/italic):
-    /// re-renderiza el ícono en vivo, sin esperar a que se vuelva a abrir la tecla.
+    /// The property inspector saved settings (combo, custom icon, size, bold/italic):
+    /// re-renders the icon live, without waiting for the key to be reopened.
     async fn did_receive_settings(
         &self,
         event: DidReceiveSettingsEvent,

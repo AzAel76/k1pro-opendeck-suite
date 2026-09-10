@@ -1,6 +1,6 @@
 {
   "Name": "Key Macro",
-  "Description": "Asigná una tecla o combinación (ej: ctrl+del, ctrl+v, pgup, home) escribiéndola directamente. El ícono de la tecla se genera automáticamente: fondo negro o imagen propia, con el nombre de la tecla en el tamaño y estilo que elijas.",
+  "Description": "Assign a key or combination (e.g.: ctrl+del, ctrl+v, pgup, home) by typing it directly. The key's icon is generated automatically: black background or your own image, with the key name in the size and style you choose.",
   "Author": "community",
   "Version": "1.1.1",
   "PluginUUID": "com.community.opendeck-key-macro",
@@ -16,10 +16,10 @@
   ],
   "Actions": [
     {
-      "Name": "Tecla / Macro",
+      "Name": "Key / Macro",
       "UUID": "com.community.opendeck-key-macro.send",
       "Icon": "assets/icon",
-      "Tooltip": "Escribí una tecla o combinación (ctrl+del, ctrl+v, pgup, home, end, @...) y se envía al pulsar. El ícono muestra el nombre.",
+      "Tooltip": "Type a key or combination (ctrl+del, ctrl+v, pgup, home, end, @...) and it's sent on press. The icon shows the name.",
       "PropertyInspectorPath": "pi/keymacro.html",
       "Controllers": ["Keypad"],
       "States": [{ "Image": "assets/icon" }]

@@ -1,59 +1,60 @@
 # opendeck-key-macro
 
-Plugin de [OpenDeck](https://github.com/nekename/OpenDeck) para asignar una tecla o
-combinación de teclado a un botón **escribiéndola directamente como texto**, con el ícono
-generado automáticamente mostrando esa combinación.
+[OpenDeck](https://github.com/nekename/OpenDeck) plugin to assign a key or keyboard
+combination to a button **by typing it directly as text**, with the icon
+generated automatically showing that combination.
 
-**Genérico**: no depende del protocolo del K1 Pro ni de ningún hardware específico.
+**Generic**: doesn't depend on the K1 Pro protocol or any specific hardware.
 
-## Por qué existe (en vez de usar "Simulated Input" de OpenDeck)
+## Why it exists (instead of using OpenDeck's "Simulated Input")
 
-La acción nativa de OpenDeck para simular teclado usa la crate `enigo`, que en Linux por
-defecto inyecta eventos vía X11/XTest. En una sesión **Wayland** nativa esos eventos solo
-llegan a ventanas XWayland, no a ventanas Wayland nativas, y varios compositores los
-bloquean por seguridad — el resultado es que la tecla simplemente no hace nada.
+OpenDeck's native action for simulating keyboard input uses the `enigo` crate, which on
+Linux by default injects events via X11/XTest. In a native **Wayland** session those
+events only reach XWayland windows, not native Wayland windows, and several compositors
+block them for security — the result is that the key simply does nothing.
 
-Este plugin usa **[`ydotool`](https://github.com/ReimuNotMoe/ydotool)**, que inyecta a
-nivel kernel (`/dev/uinput`), funcionando igual en X11 y en Wayland sin importar el
-compositor.
+This plugin uses **[`ydotool`](https://github.com/ReimuNotMoe/ydotool)**, which injects
+at the kernel level (`/dev/uinput`), working the same way on X11 and Wayland regardless
+of the compositor.
 
-## Sintaxis
+## Syntax
 
-Separá las teclas con `+`:
+Separate keys with `+`:
 
-- **Modificadores**: `ctrl`, `alt`, `shift`, `win`/`meta`/`cmd`.
-- **Alias de teclas especiales**: `del`, `ins`, `pgup`, `pgdn`/`pgdw`, `home`, `end`,
+- **Modifiers**: `ctrl`, `alt`, `shift`, `win`/`meta`/`cmd`.
+- **Special key aliases**: `del`, `ins`, `pgup`, `pgdn`/`pgdw`, `home`, `end`,
   `esc`, `enter`, `space`, `tab`, `backspace`.
-- **Letras, números, símbolos sueltos** (`@`, `v`, `5`) y **F1**–**F24**: se escriben tal
-  cual, sin alias.
+- **Letters, numbers, single symbols** (`@`, `v`, `5`) and **F1**–**F24**: written as
+  they are, with no alias.
 
-Ejemplos: `ctrl+del`, `ctrl+alt+t`, `ctrl+v`, `pgdn`.
+Examples: `ctrl+del`, `ctrl+alt+t`, `ctrl+v`, `pgdn`.
 
-Internamente, el plugin traduce esos alias cortos al nombre exacto de tecla que `ydotool`
-necesita recibir (ej. `pgdw` → `PageDown`) — escribir el alias corto sin esta traducción no
-da error, pero tampoco hace nada, porque `ydotool` no valida nombres de tecla.
+Internally, the plugin translates those short aliases to the exact key name that
+`ydotool` needs to receive (e.g. `pgdw` → `PageDown`) — typing the short alias without
+this translation doesn't cause an error, but it doesn't do anything either, because
+`ydotool` doesn't validate key names.
 
-## Ícono personalizable
+## Customizable icon
 
-- **Fondo**: imagen propia (subida desde el inspector de propiedades, recortada tipo
-  "cover" al cuadrado de la tecla) o negro liso por defecto.
-- **Tamaño de letra**: 12 a 96px.
-- **Negrita** y **cursiva**, combinables.
-- El texto se dibuja con un contorno negro automático para que se lea sobre cualquier
-  fondo, con salto de línea automático si el combo no entra en una sola línea.
+- **Background**: your own image (uploaded from the property inspector, cropped
+  "cover"-style to the key's square) or plain black by default.
+- **Font size**: 12 to 96px.
+- **Bold** and **italic**, combinable.
+- The text is drawn with an automatic black outline so it reads over any
+  background, with automatic line wrapping if the combo doesn't fit on a single line.
 
-## Requisitos
+## Requirements
 
-- `ydotool` instalado.
-- `ydotoold` (el daemon) corriendo. En Wayland es obligatorio; en X11 puede funcionar sin
-  él pero con más latencia.
+- `ydotool` installed.
+- `ydotoold` (the daemon) running. On Wayland it's mandatory; on X11 it can work
+  without it but with more latency.
 
-### Setup de `ydotool`/`ydotoold` en Linux
+### Setting up `ydotool`/`ydotoold` on Linux
 
 ```bash
-sudo apt install -y ydotool ydotoold   # Debian/Ubuntu; en otras distros, paquete equivalente
+sudo apt install -y ydotool ydotoold   # Debian/Ubuntu; equivalent package on other distros
 
-# Daemon como servicio de usuario systemd (no requiere sudo en cada arranque):
+# Daemon as a systemd user service (no sudo required on every startup):
 mkdir -p ~/.config/systemd/user
 cat > ~/.config/systemd/user/ydotoold.service <<'EOF'
 [Unit]
@@ -71,18 +72,19 @@ systemctl --user daemon-reload
 systemctl --user enable --now ydotoold
 ```
 
-El usuario debe pertenecer al grupo `input` para que `/dev/uinput` sea accesible sin sudo
-(usualmente ya lo está; si no: `sudo usermod -aG input $USER` y reiniciar sesión).
+The user must belong to the `input` group for `/dev/uinput` to be accessible without
+sudo (usually it already is; if not: `sudo usermod -aG input $USER` and log back in).
 
-## Compilar
+## Build
 
 ```bash
 just package
 ```
 
-Genera `build/com.community.opendeck-key-macro.sdPlugin/` y el `.zip` instalable. Incluye
-las fuentes DejaVu Sans embebidas en el binario (ver `CREDITS.md` en la raíz del repo).
+Generates `build/com.community.opendeck-key-macro.sdPlugin/` and the installable `.zip`.
+Includes the DejaVu Sans fonts embedded in the binary (see `CREDITS.md` at the repo
+root).
 
-## Instalar
+## Install
 
-En OpenDeck: **Plugins → Install from file**, elegí el `.zip`.
+In OpenDeck: **Plugins → Install from file**, choose the `.zip`.

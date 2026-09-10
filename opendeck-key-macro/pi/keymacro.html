@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <script>
@@ -7,8 +7,8 @@
         let websocket = null;
         let currentSettings = {};
 
-        // Misma lógica de alias que usa el backend (src/main.rs), para que la vista previa
-        // coincida con lo que se va a enviar de verdad.
+        // Same alias logic used by the backend (src/main.rs), so the preview
+        // matches what's actually going to be sent.
         const ALIASES = {
             del: "Del", delete: "Del",
             ins: "Ins", insert: "Ins",
@@ -63,7 +63,7 @@
             document.getElementById("fontSizeLabel").textContent = fontSize + "px";
             document.getElementById("bold").checked = bold;
             document.getElementById("italic").checked = italic;
-            document.getElementById("currentIconName").textContent = currentSettings.iconName || "(negro liso)";
+            document.getElementById("currentIconName").textContent = currentSettings.iconName || "(plain black)";
 
             applyPreviewStyle();
             updatePreview(combo);
@@ -80,7 +80,7 @@
 
         function updatePreview(combo) {
             const label = prettyLabel(combo);
-            document.getElementById("preview").textContent = label || "(vacío)";
+            document.getElementById("preview").textContent = label || "(empty)";
         }
 
         function applyPreviewStyle() {
@@ -88,7 +88,7 @@
             const fontSize = document.getElementById("fontSize").value;
             preview.style.fontWeight = document.getElementById("bold").checked ? "bold" : "normal";
             preview.style.fontStyle = document.getElementById("italic").checked ? "italic" : "normal";
-            // 256px de canvas real -> escalamos el tamaño a la vista previa (más chica) proporcionalmente.
+            // 256px real canvas -> we scale the size to the (smaller) preview proportionally.
             const previewBoxSize = preview.parentElement.clientWidth || 200;
             preview.style.fontSize = (fontSize * (previewBoxSize / 256)) + "px";
         }
@@ -119,11 +119,11 @@
             if (!file) return;
 
             if (!file.type.startsWith("image/")) {
-                document.getElementById("status").textContent = "Elegí un archivo de imagen.";
+                document.getElementById("status").textContent = "Choose an image file.";
                 return;
             }
 
-            document.getElementById("status").textContent = "Cargando...";
+            document.getElementById("status").textContent = "Loading...";
 
             const reader = new FileReader();
             reader.onload = () => {
@@ -131,10 +131,10 @@
                 saveSettings({ iconData: base64, iconName: file.name });
                 document.getElementById("currentIconName").textContent = file.name;
                 document.getElementById("preview").parentElement.style.backgroundImage = "url(" + reader.result + ")";
-                document.getElementById("status").textContent = "Listo.";
+                document.getElementById("status").textContent = "Done.";
             };
             reader.onerror = () => {
-                document.getElementById("status").textContent = "Error leyendo el archivo.";
+                document.getElementById("status").textContent = "Error reading the file.";
             };
             reader.readAsDataURL(file);
         }
@@ -142,9 +142,9 @@
         function clearIcon() {
             currentSettings = Object.assign({}, currentSettings, { iconData: null, iconName: null });
             saveSettings({});
-            document.getElementById("currentIconName").textContent = "(negro liso)";
+            document.getElementById("currentIconName").textContent = "(plain black)";
             document.getElementById("preview").parentElement.style.backgroundImage = "none";
-            document.getElementById("status").textContent = "Imagen quitada, vuelve a fondo negro.";
+            document.getElementById("status").textContent = "Image removed, back to plain black.";
         }
     </script>
     <style>
@@ -178,35 +178,35 @@
 </head>
 <body>
     <div class="item">
-        <span class="label">Tecla o combinación</span>
+        <span class="label">Key or combination</span>
         <input type="text" id="combo" placeholder="ctrl+del, ctrl+v, pgup, home, @..." oninput="onComboChange(this)">
     </div>
 
     <div class="preview-box" id="previewBox">
-        <span id="preview">(vacío)</span>
+        <span id="preview">(empty)</span>
     </div>
 
     <div class="item">
-        <span class="label">Imagen de fondo del ícono</span>
+        <span class="label">Icon background image</span>
         <input type="file" accept="image/*" onchange="onIconChosen(this)">
-        <div class="current">Actual: <span id="currentIconName">(negro liso)</span></div>
-        <button onclick="clearIcon()">Quitar imagen (volver a negro)</button>
+        <div class="current">Current: <span id="currentIconName">(plain black)</span></div>
+        <button onclick="clearIcon()">Remove image (back to black)</button>
     </div>
 
     <hr>
 
     <div class="item">
-        <span class="label">Tamaño de letra (<span id="fontSizeLabel">42px</span>)</span>
+        <span class="label">Font size (<span id="fontSizeLabel">42px</span>)</span>
         <input type="range" id="fontSize" min="12" max="96" step="2" value="42" oninput="onFontSizeChange(this)">
     </div>
 
     <div class="checkrow">
         <input type="checkbox" id="bold" checked onchange="onBoldChange(this)">
-        <label for="bold">Negrita</label>
+        <label for="bold">Bold</label>
     </div>
     <div class="checkrow">
         <input type="checkbox" id="italic" onchange="onItalicChange(this)">
-        <label for="italic">Cursiva</label>
+        <label for="italic">Italic</label>
     </div>
 
     <div class="status" id="status"></div>
@@ -214,14 +214,14 @@
     <hr>
 
     <p class="help">
-        Separá las teclas con <code>+</code>. Modificadores: <code>ctrl</code>, <code>alt</code>, <code>shift</code>,
+        Separate keys with <code>+</code>. Modifiers: <code>ctrl</code>, <code>alt</code>, <code>shift</code>,
         <code>win</code>/<code>meta</code>/<code>cmd</code>.<br>
-        Alias de teclas especiales: <code>del</code>, <code>ins</code>, <code>pgup</code>, <code>pgdn</code>/<code>pgdw</code>,
+        Special key aliases: <code>del</code>, <code>ins</code>, <code>pgup</code>, <code>pgdn</code>/<code>pgdw</code>,
         <code>home</code>, <code>end</code>, <code>esc</code>, <code>enter</code>, <code>space</code>, <code>tab</code>,
         <code>backspace</code>.<br>
-        Teclas de función (<code>f1</code>...<code>f24</code>), letras, números y símbolos sueltos (ej: <code>@</code>) se
-        escriben tal cual. Ejemplos: <code>ctrl+del</code>, <code>ctrl+alt+t</code>, <code>ctrl+v</code>, <code>pgdn</code>.<br>
-        Requiere <code>ydotool</code> instalado y <code>ydotoold</code> corriendo (necesario en Wayland).
+        Function keys (<code>f1</code>...<code>f24</code>), letters, numbers, and single symbols (e.g.: <code>@</code>) are
+        written as-is. Examples: <code>ctrl+del</code>, <code>ctrl+alt+t</code>, <code>ctrl+v</code>, <code>pgdn</code>.<br>
+        Requires <code>ydotool</code> installed and <code>ydotoold</code> running (required on Wayland).
     </p>
 </body>
 </html>
