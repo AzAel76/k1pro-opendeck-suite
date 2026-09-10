@@ -6,9 +6,9 @@ use std::process::exit;
 #[cfg(not(target_os = "windows"))]
 use tokio::signal::unix::{SignalKind, signal};
 
-/// Ruta del índice de profiles de OpenDeck para un device: guarda qué profile está
-/// activo ahora mismo (`{"selected_profile": "..."}`). Solo Linux por ahora (mismo
-/// alcance que el resto del proyecto).
+/// Path to OpenDeck's profile index file for a device: stores which profile is
+/// currently active (`{"selected_profile": "..."}`). Linux only for now (same
+/// scope as the rest of the project).
 fn profiles_index_path(device_id: &str) -> PathBuf {
     let home = std::env::var("HOME").unwrap_or_default();
     PathBuf::from(home)
@@ -16,8 +16,8 @@ fn profiles_index_path(device_id: &str) -> PathBuf {
         .join(format!("{device_id}.json"))
 }
 
-/// Carpeta con un archivo .json por cada Profile creado para ese device. El nombre del
-/// archivo (sin extensión) ES el nombre del Profile tal cual lo ve el usuario en OpenDeck.
+/// Folder with one .json file per Profile created for that device. The file name
+/// (without extension) IS the Profile name exactly as the user sees it in OpenDeck.
 fn profiles_dir_path(device_id: &str) -> PathBuf {
     let home = std::env::var("HOME").unwrap_or_default();
     PathBuf::from(home)
@@ -25,28 +25,29 @@ fn profiles_dir_path(device_id: &str) -> PathBuf {
         .join(device_id)
 }
 
-/// Lee qué Profile está activo ahora mismo para este device, según el archivo que
-/// persiste el daemon de OpenDeck.
+/// Reads which Profile is currently active for this device, according to the file
+/// that the OpenDeck daemon persists.
 fn read_current_profile(device_id: &str) -> Option<String> {
     let content = std::fs::read_to_string(profiles_index_path(device_id)).ok()?;
     let v: serde_json::Value = serde_json::from_str(&content).ok()?;
     v.get("selected_profile")?.as_str().map(|s| s.to_string())
 }
 
-/// Último Profile que el plugin mismo fijó por device, actualizado de forma optimista
-/// en `switch_profile` (antes de que el daemon, un proceso externo, termine de
-/// persistirlo en disco vía `--process-message`).
+/// Last Profile the plugin itself set per device, updated optimistically in
+/// `switch_profile` (before the daemon, an external process, finishes persisting
+/// it to disk via `--process-message`).
 static CURRENT_PROFILE: std::sync::LazyLock<tokio::sync::Mutex<std::collections::HashMap<String, String>>> =
     std::sync::LazyLock::new(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
 
-/// Profile que el plugin considera activo AHORA para este device. Prioriza el último
-/// valor que el propio plugin fijó por sobre releer el archivo de OpenDeck: girar los
-/// knobs en sucesión rápida dispara varios `dial_rotate` antes de que el daemon
-/// (proceso separado) alcance a escribir el nuevo `selected_profile` en disco, y leerlo
-/// en ese momento devolvía un valor desactualizado — eso era lo que hacía que knob2
-/// "saltara" al grupo de knob1 a veces. Solo cae al archivo en disco la primera vez
-/// (recién arrancado el plugin, sin ningún cambio propio todavía, o si el usuario
-/// cambió de Profile manualmente desde la UI de OpenDeck en vez de usar los knobs).
+/// Profile the plugin considers active RIGHT NOW for this device. Prioritizes the
+/// last value the plugin itself set over re-reading OpenDeck's file: turning the
+/// knobs in quick succession fires several `dial_rotate` events before the daemon
+/// (a separate process) manages to write the new `selected_profile` to disk, and
+/// reading it at that moment returned a stale value — that was what made knob2
+/// "jump" to knob1's group sometimes. It only falls back to the on-disk file the
+/// first time (right after the plugin starts, with no change of its own yet, or if
+/// the user changed Profile manually from the OpenDeck UI instead of using the
+/// knobs).
 async fn current_profile(device_id: &str) -> Option<String> {
     if let Some(p) = CURRENT_PROFILE.lock().await.get(device_id) {
         return Some(p.clone());
@@ -54,9 +55,9 @@ async fn current_profile(device_id: &str) -> Option<String> {
     read_current_profile(device_id)
 }
 
-/// Lista todos los Profiles existentes para este device, ordenados alfabéticamente.
-/// Esto es lo que hace que el ciclo sea dinámico: crear o borrar un Profile en la UI
-/// normal de OpenDeck lo agrega/quita automáticamente, sin tocar ninguna configuración.
+/// Lists all Profiles that exist for this device, sorted alphabetically. This is
+/// what makes the cycle dynamic: creating or deleting a Profile in OpenDeck's
+/// normal UI adds/removes it automatically, without touching any configuration.
 fn list_profiles(device_id: &str) -> Vec<String> {
     let dir = profiles_dir_path(device_id);
     let mut names = Vec::new();
@@ -74,10 +75,10 @@ fn list_profiles(device_id: &str) -> Vec<String> {
     names
 }
 
-/// Crea el archivo de un Profile nuevo, vacío (6 teclas sin acción, sin knobs
-/// configurados) — exactamente la misma estructura mínima que usa OpenDeck para un
-/// Profile recién creado desde su UI. Devuelve `Ok(true)` si lo creó, `Ok(false)` si ya
-/// existía (no lo sobrescribe, para no perder configuración).
+/// Creates the file for a new, empty Profile (6 keys with no action, no knobs
+/// configured) — exactly the same minimal structure OpenDeck uses for a Profile
+/// just created from its UI. Returns `Ok(true)` if it created it, `Ok(false)` if it
+/// already existed (it does not overwrite it, so as not to lose configuration).
 fn create_profile_file(device_id: &str, name: &str) -> Result<bool, String> {
     let dir = profiles_dir_path(device_id);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -100,15 +101,15 @@ fn create_profile_file(device_id: &str, name: &str) -> Result<bool, String> {
     Ok(true)
 }
 
-/// El "grupo" (menú principal) de un Profile es la parte antes de " - ". Un Profile sin
-/// " - " en el nombre es su propio grupo de un solo elemento (sin submenús).
-/// Ej: "Excel - Fórmulas" y "Excel - Formato" comparten el grupo "Excel".
+/// The "group" (main menu) of a Profile is the part before " - ". A Profile without
+/// " - " in its name is its own single-element group (no submenus).
+/// E.g.: "Excel - Formulas" and "Excel - Formatting" share the group "Excel".
 fn group_of(profile: &str) -> &str {
     profile.split(" - ").next().unwrap_or(profile).trim()
 }
 
-/// Módulo matemático (siempre da [0, len)), a diferencia de `%` en Rust con negativos.
-/// Lo necesita el giro hacia atrás (step negativo).
+/// Mathematical modulo (always gives [0, len)), unlike Rust's `%` with negative
+/// numbers. Needed for backward rotation (negative step).
 fn wrap_idx(idx: i64, len: usize) -> usize {
     if len == 0 {
         return 0;
@@ -124,17 +125,18 @@ struct SwitchProfileEvent<'a> {
     profile: &'a str,
 }
 
-/// Contexts de slider (knob) fijos para este device: 0=knob1 (menú), 1=knob2
-/// (submenú), 2=knob3 (volumen). Los tres se sincronizan siempre desde el Profile
-/// "Default", para que el volumen no quede pisado por accidente al editar un
-/// Profile individual y siempre responda igual sin importar el menú/submenú activo.
+/// Fixed slider (knob) contexts for this device: 0=knob1 (menu), 1=knob2
+/// (submenu), 2=knob3 (volume). All three are always synced from the "Default"
+/// Profile, so volume never gets accidentally overwritten while editing an
+/// individual Profile and always behaves the same regardless of the active
+/// menu/submenu.
 const SYNCED_KNOB_CONTEXTS: [&str; 3] = ["Encoder.0.0", "Encoder.1.0", "Encoder.2.0"];
 
-/// Sobrescribe los sliders de `target_profile` en disco para que knob1/knob2/knob3
-/// sean una copia exacta de los que tiene el Profile "Default" EN ESTE MOMENTO — así
-/// nunca se desincronizan ni hace falta volver a asignarlos a mano en cada Profile
-/// nuevo: basta con configurarlos una vez en Default y de ahí se propagan solos en
-/// cada cambio de menú/submenú. Todo `keys` del target no se toca.
+/// Overwrites `target_profile`'s sliders on disk so knob1/knob2/knob3 are an exact
+/// copy of what the "Default" Profile has RIGHT NOW — this way they never get out
+/// of sync and never need to be reassigned by hand on every new Profile: just set
+/// them up once in Default and they propagate on their own on every menu/submenu
+/// change. `target`'s `keys` are left completely untouched.
 fn sync_menu_knobs(device_id: &str, target_profile: &str) {
     if target_profile == "Default" {
         return;
@@ -182,28 +184,29 @@ fn sync_menu_knobs(device_id: &str, target_profile: &str) {
 
     if let Ok(pretty) = serde_json::to_string_pretty(&target_json) {
         if let Err(e) = std::fs::write(&target_path, pretty) {
-            log::warn!("No pude sincronizar knob1/knob2 en '{target_profile}': {e}");
+            log::warn!("Failed to sync knob1/knob2 on '{target_profile}': {e}");
         }
     }
 }
 
-/// Le pide a OpenDeck que cambie de Profile. El evento de protocolo "switchProfile"
-/// (vía WebSocket, lo que usa el SDK `openaction`) tiene una whitelist hardcodeada en
-/// el daemon (`src-tauri/src/events/inbound/mod.rs` de nekename/OpenDeck) que solo
-/// permite los UUIDs "com.amansprojects.starterpack.sdPlugin" y
-/// "opendeck_alternative_elgato_implementation" — cualquier otro plugin (como este) es
-/// descartado en silencio, sin loguear nada. Por eso se usa en cambio el flag CLI
-/// `--process-message`: como OpenDeck es una app Tauri de instancia única, lanzar
-/// `opendeck --process-message '<json>'` reenvía esos argv al proceso ya corriendo,
-/// que los procesa con `skip_auth=true` (mismo código que usan los deep links
-/// `streamdeck://`), saltándose esa whitelist por completo.
+/// Asks OpenDeck to switch Profile. The "switchProfile" protocol event (over
+/// WebSocket, what the `openaction` SDK uses) has a hardcoded whitelist in the
+/// daemon (`src-tauri/src/events/inbound/mod.rs` of nekename/OpenDeck) that only
+/// allows the UUIDs "com.amansprojects.starterpack.sdPlugin" and
+/// "opendeck_alternative_elgato_implementation" — any other plugin (like this one)
+/// gets silently dropped, with nothing logged. That's why the `--process-message`
+/// CLI flag is used instead: since OpenDeck is a single-instance Tauri app,
+/// launching `opendeck --process-message '<json>'` forwards that argv to the
+/// already-running process, which processes it with `skip_auth=true` (the same
+/// code path used by `streamdeck://` deep links), bypassing that whitelist
+/// entirely.
 async fn switch_profile(device_id: &str, profile: String) {
     CURRENT_PROFILE
         .lock()
         .await
         .insert(device_id.to_string(), profile.clone());
     sync_menu_knobs(device_id, &profile);
-    log::info!("Cambiando a profile '{profile}' en device {device_id}");
+    log::info!("Switching to profile '{profile}' on device {device_id}");
     let ev = SwitchProfileEvent {
         event: "switchProfile",
         device: device_id,
@@ -213,31 +216,35 @@ async fn switch_profile(device_id: &str, profile: String) {
         return;
     };
     if !forward_via_dbus(&json).await {
-        // Fallback: si DBus no está (otra sesión, gdbus ausente), el binario sigue
-        // funcionando aunque tarde. Peor lento que sin cambiar de Profile.
+        // Fallback: if DBus isn't available (a different session, gdbus missing),
+        // the binary path still works even if it's slow. Slow beats not switching
+        // Profile at all.
         if let Err(e) = tokio::process::Command::new("opendeck")
             .arg("--process-message")
             .arg(&json)
             .status()
             .await
         {
-            log::warn!("switchProfile (--process-message) falló: {e}");
+            log::warn!("switchProfile (--process-message) failed: {e}");
         }
     }
 }
 
-/// El reenvío de `--process-message` funciona porque OpenDeck es una app Tauri de
-/// instancia única, pero pagarlo lanzando el binario cuesta carísimo: arranca GTK/WebKit
-/// entero solo para pasar el mensaje y recién ahí sale. Medido en este equipo: **4,2-4,6 s
-/// por cada cambio de Profile**, que era todo el retardo que se sentía al girar el knob.
+/// Forwarding via `--process-message` works because OpenDeck is a single-instance
+/// Tauri app, but paying for it by launching the binary is very expensive: it spins
+/// up an entire GTK/WebKit stack just to pass the message and only then exits.
+/// Measured on this machine: **4.2-4.6 s per Profile change**, which was the whole
+/// delay felt when turning the knob.
 ///
-/// El plugin single-instance de Tauri v2 expone ese MISMO reenvío en el bus de sesión
-/// (`ExecuteCallback(argv, cwd)`), así que se le manda el argv directo al proceso que ya
-/// está corriendo, sin arrancar nada: **25 ms medidos**, mismo efecto exacto. Se usa
-/// `gdbus` (glib, ya instalado) en vez de sumar una dependencia de DBus al plugin.
+/// Tauri v2's single-instance plugin exposes that SAME forwarding on the session
+/// bus (`ExecuteCallback(argv, cwd)`), so the argv is sent directly to the process
+/// that's already running, without starting anything: **25 ms measured**, the exact
+/// same effect. `gdbus` (glib, already installed) is used instead of adding a DBus
+/// dependency to the plugin.
 async fn forward_via_dbus(json: &str) -> bool {
-    // GVariant escapa las strings igual que JSON, así que serializar el JSON como string
-    // JSON da un literal GVariant válido — es lo que mete las comillas internas escapadas.
+    // GVariant escapes strings the same way JSON does, so serializing the JSON as a
+    // JSON string yields a valid GVariant literal — that's what puts in the
+    // escaped inner quotes.
     let Ok(quoted) = serde_json::to_string(json) else {
         return false;
     };
@@ -262,40 +269,41 @@ async fn forward_via_dbus(json: &str) -> bool {
     {
         Ok(s) if s.success() => true,
         other => {
-            log::warn!("switchProfile por DBus falló ({other:?}), caigo al binario");
+            log::warn!("switchProfile via DBus failed ({other:?}), falling back to the binary");
             false
         }
     }
 }
 
-/// Estado de un gesto de giro en curso para un knob de navegación: cuánto se
-/// acumuló hasta ahora y un número de generación que identifica a este gesto.
+/// State of an in-progress rotation gesture for a navigation knob: how much has
+/// accumulated so far and a generation number identifying this gesture.
 struct RotateState {
     accumulated: i64,
     generation: u64,
 }
 
-/// Gesto de giro en curso por knob de navegación (menú/submenú), por `context` —
-/// `context` es único por instancia de acción, así que distingue knob1 de knob2 sin
-/// ambigüedad.
+/// In-progress rotation gesture per navigation knob (menu/submenu), keyed by
+/// `context` — `context` is unique per action instance, so it distinguishes knob1
+/// from knob2 unambiguously.
 static ROTATE_STATE: std::sync::LazyLock<tokio::sync::Mutex<std::collections::HashMap<String, RotateState>>> =
     std::sync::LazyLock::new(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
 
-/// Período de silencio que debe pasar, sin ningún tick nuevo del mismo knob, antes de
-/// ejecutar la navegación. El encoder físico genera un evento `dial_rotate` por cada
-/// detent que pasa, así que un solo gesto de giro (incluso media vuelta) dispara
-/// muchos ticks seguidos; sin esto cada uno saltaría un menú, y "media vuelta" saltaba
-/// 5, 6 o más de una sola pasada en vez de avanzar 1 sola posición. No aplica a knob3
-/// (volumen), que sí debe responder a cada tick de inmediato.
+/// Quiet period that must pass, with no new tick from the same knob, before
+/// executing the navigation. The physical encoder fires one `dial_rotate` event per
+/// detent it passes, so a single rotation gesture (even half a turn) triggers many
+/// ticks in a row; without this, each one would jump one menu, and "half a turn"
+/// would jump 5, 6 or more positions in one pass instead of advancing a single
+/// position. Doesn't apply to knob3 (volume), which must respond to every tick
+/// immediately.
 const ROTATE_QUIET_PERIOD: std::time::Duration = std::time::Duration::from_millis(250);
 
-/// Acumula `step` en el gesto de giro en curso para este knob y (re)programa su
-/// resolución: si no llega ningún tick nuevo de este mismo knob durante
-/// `ROTATE_QUIET_PERIOD`, ejecuta `navigate_group`/`navigate_submenu` con UN solo paso
-/// (el signo de todo lo acumulado durante el gesto), sin importar cuántos detents
-/// pasaron. Si llega un tick nuevo antes de que se cumpla el período de silencio, este
-/// `generation` queda obsoleto y la tarea pendiente no hace nada al despertar — el
-/// tick nuevo ya programó la suya.
+/// Accumulates `step` into this knob's in-progress rotation gesture and
+/// (re)schedules its resolution: if no new tick arrives from this same knob within
+/// `ROTATE_QUIET_PERIOD`, it executes `navigate_group`/`navigate_submenu` with A
+/// SINGLE step (the sign of everything accumulated during the gesture), regardless
+/// of how many detents were passed. If a new tick arrives before the quiet period
+/// elapses, this `generation` becomes stale and the pending task does nothing when
+/// it wakes up — the new tick already scheduled its own.
 async fn debounce_rotate(context: String, device: String, action: &'static str, step: i64) {
     let generation = {
         let mut state = ROTATE_STATE.lock().await;
@@ -334,12 +342,12 @@ async fn debounce_rotate(context: String, device: String, action: &'static str, 
     });
 }
 
-/// knob1: avanza/retrocede `step` posiciones entre los GRUPOS (menús principales)
-/// existentes, aterrizando siempre en el primer Profile (alfabético) de ese grupo.
+/// knob1: advances/goes back `step` positions among the existing GROUPS (main
+/// menus), always landing on the first (alphabetical) Profile of that group.
 async fn navigate_group(device_id: &str, step: i64) {
     let profiles = list_profiles(device_id);
     if profiles.is_empty() {
-        log::warn!("No hay profiles creados para el device {device_id}");
+        log::warn!("No profiles created for device {device_id}");
         return;
     }
 
@@ -368,9 +376,9 @@ async fn navigate_group(device_id: &str, step: i64) {
     }
 }
 
-/// knob2: avanza/retrocede `step` posiciones DENTRO de los Profiles que comparten el
-/// grupo del Profile actualmente activo. Si el grupo tiene un solo Profile (sin
-/// submenús), no hace nada.
+/// knob2: advances/goes back `step` positions WITHIN the Profiles that share the
+/// currently active Profile's group. If the group has only one Profile (no
+/// submenus), does nothing.
 async fn navigate_submenu(device_id: &str, step: i64) {
     let profiles = list_profiles(device_id);
     if profiles.is_empty() {
@@ -395,19 +403,19 @@ async fn navigate_submenu(device_id: &str, step: i64) {
     switch_profile(device_id, siblings[new_idx].clone()).await;
 }
 
-/// Pulsación de knob1: en vez de avanzar, vuelve siempre al Profile "Default" (si existe).
+/// knob1 press: instead of advancing, always returns to the "Default" Profile (if it exists).
 async fn go_to_default(device_id: &str) {
     let profiles = list_profiles(device_id);
     if profiles.iter().any(|p| p == "Default") {
         switch_profile(device_id, "Default".to_string()).await;
     } else {
-        log::warn!("No existe un Profile 'Default' para el device {device_id}");
+        log::warn!("No 'Default' Profile exists for device {device_id}");
     }
 }
 
-/// Estado de conteo de toques en curso para la pulsación de knob2: cuántas pulsaciones
-/// van en esta ráfaga y un número de generación para descartar resoluciones obsoletas
-/// (mismo patrón que `RotateState`/`ROTATE_STATE`, pero para el push en vez del giro).
+/// In-progress tap-counting state for a knob2 press: how many presses are in this
+/// burst so far and a generation number to discard stale resolutions (same pattern
+/// as `RotateState`/`ROTATE_STATE`, but for the push instead of the rotation).
 struct TapState {
     count: u32,
     generation: u64,
@@ -416,22 +424,22 @@ struct TapState {
 static TAP_STATE: std::sync::LazyLock<tokio::sync::Mutex<std::collections::HashMap<String, TapState>>> =
     std::sync::LazyLock::new(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
 
-/// Período de silencio para agrupar pulsaciones sucesivas de knob2 en 1/2/3+ toques,
-/// análogo a `ROTATE_QUIET_PERIOD` pero para el push: nada se ejecuta hasta que pasa
-/// este tiempo sin una pulsación nueva, así un toque de más siempre tiene tiempo de
-/// "engancharse" a la ráfaga en vez de disparar la acción de 1 toque antes de tiempo.
-/// 600ms (más largo que los ~450ms de un doble click de mouse) porque el push de un
-/// knob físico es más lento de repetir que un click.
+/// Quiet period to group successive knob2 presses into 1/2/3+ taps, analogous to
+/// `ROTATE_QUIET_PERIOD` but for the push: nothing executes until this much time
+/// passes without a new press, so one extra tap always has time to "latch onto" the
+/// burst instead of the 1-tap action firing prematurely. 600ms (longer than the
+/// ~450ms of a mouse double-click) because a physical knob's push is slower to
+/// repeat than a click.
 const TAP_QUIET_PERIOD: std::time::Duration = std::time::Duration::from_millis(600);
 
 const DEFAULT_TAP2_ACTION: &str = "monitors_off";
 const DEFAULT_TAP3_ACTION: &str = "shutdown";
 
-/// Cuenta pulsaciones de knob2 (acción "submenu") y, tras `TAP_QUIET_PERIOD` sin una
-/// nueva, resuelve la ráfaga completa:
-/// - 1 toque  -> función ORIGINAL de knob2 (ir al primer submenú del grupo activo)
-/// - 2 toques -> acción elegida en el PI para "tap2Action" (default: apagar monitores)
-/// - 3+ toques -> acción elegida en el PI para "tap3Action" (default: apagar la PC)
+/// Counts knob2 presses (action "submenu") and, after `TAP_QUIET_PERIOD` with no
+/// new one, resolves the whole burst:
+/// - 1 tap  -> knob2's ORIGINAL function (go to the active group's first submenu)
+/// - 2 taps -> action chosen in the PI for "tap2Action" (default: turn off monitors)
+/// - 3+ taps -> action chosen in the PI for "tap3Action" (default: shut down the PC)
 async fn handle_submenu_press(context: String, device: String, settings: serde_json::Value) {
     let generation = {
         let mut state = TAP_STATE.lock().await;
@@ -467,35 +475,36 @@ fn setting_str<'a>(settings: &'a serde_json::Value, key: &str, default: &'a str)
     settings.get(key).and_then(|v| v.as_str()).unwrap_or(default)
 }
 
-/// Ejecuta la función elegida en el desplegable del property inspector para 2 o 3+
-/// toques de knob2. Todas se lanzan en background y no bloquean el manejo del evento.
+/// Runs the function chosen in the property inspector's dropdown for 2 or 3+ knob2
+/// taps. All of them are launched in the background and don't block event handling.
 async fn run_tap_action(name: &str) {
-    log::info!("knob2: ejecutando acción de toque '{name}'");
+    log::info!("knob2: running tap action '{name}'");
     let result = match name {
         "monitors_off" => set_monitors_power(false).await,
         "lock" => tokio::process::Command::new("xdg-screensaver").arg("lock").status().await.map(|_| ()),
         "suspend" => tokio::process::Command::new("systemctl").arg("suspend").status().await.map(|_| ()),
         "reboot" => tokio::process::Command::new("systemctl").arg("reboot").status().await.map(|_| ()),
         "shutdown" => tokio::process::Command::new("systemctl").arg("poweroff").status().await.map(|_| ()),
-        _ => Ok(()), // "none" o valor desconocido: no hacer nada
+        _ => Ok(()), // "none" or an unknown value: do nothing
     };
     if let Err(e) = result {
-        log::warn!("knob2: la acción de toque '{name}' falló: {e}");
+        log::warn!("knob2: tap action '{name}' failed: {e}");
     }
 }
 
-/// Apaga los monitores sin tocar la sesión de GNOME: en Wayland/Mutter el método directo
-/// es la propiedad DBus `PowerSaveMode` de `org.gnome.Mutter.DisplayConfig` (3=off, 0=on).
-/// La sesión sigue corriendo entera. Reemplaza al alias `apagar` de .bashrc
-/// (`xdg-screensaver lock`, que bloquea la sesión pero no corta la pantalla de
-/// inmediato) — ese sigue disponible en el desplegable como opción "lock".
+/// Turns off the monitors without touching the GNOME session: on Wayland/Mutter the
+/// direct method is the `PowerSaveMode` DBus property of
+/// `org.gnome.Mutter.DisplayConfig` (3=off, 0=on). The session keeps running
+/// entirely. Replaces the `apagar` alias from .bashrc (`xdg-screensaver lock`,
+/// which locks the session but doesn't turn off the screen immediately) — that one
+/// is still available in the dropdown as the "lock" option.
 ///
-/// Mutter debería reencenderlos solo con cualquier mouse/tecla real, pero medido en este
-/// equipo esa vuelta automática tarda notoriamente (varios segundos) — no depende de
-/// nuestro código, es el propio manejo de idle-wake de Mutter. Por eso además se llama a
-/// `set_monitors_power(true)` al toque desde CUALQUIER interacción con los knobs del K1
-/// Pro (`wake_on_input`, abajo): un giro o push cualquiera los reenciende al instante sin
-/// esperar a que el mouse/teclado lo note.
+/// Mutter should turn them back on by itself on any real mouse/key input, but
+/// measured on this machine that automatic wake-up takes noticeably long (several
+/// seconds) — that's not on our code, it's Mutter's own idle-wake handling. That's
+/// why `set_monitors_power(true)` is also called on the spot from ANY interaction
+/// with the K1 Pro's knobs (`wake_on_input`, below): any turn or push wakes them
+/// instantly without waiting for the mouse/keyboard to notice.
 async fn set_monitors_power(on: bool) -> std::io::Result<()> {
     let value = if on { "0" } else { "3" };
     tokio::process::Command::new("gdbus")
@@ -511,21 +520,22 @@ async fn set_monitors_power(on: bool) -> std::io::Result<()> {
         .map(|_| ())
 }
 
-/// Reenciende los monitores en background sin esperar el resultado. Se llama al inicio
-/// de todo `dial_down`/`dial_rotate` de los 3 knobs: si estaban apagados, cualquier toque
-/// o giro del K1 Pro los despierta al instante, sin depender de que Mutter note un
-/// mouse/teclado real (lo que tarda bastante más). Si ya estaban encendidos, el llamado
-/// es inofensivo (poner PowerSaveMode en 0 cuando ya está en 0 no hace nada visible).
+/// Turns the monitors back on in the background without waiting for the result.
+/// Called at the start of every `dial_down`/`dial_rotate` of the 3 knobs: if they
+/// were off, any K1 Pro tap or turn wakes them up instantly, without relying on
+/// Mutter noticing a real mouse/keyboard event (which takes much longer). If they
+/// were already on, the call is harmless (setting PowerSaveMode to 0 when it's
+/// already 0 has no visible effect).
 fn wake_monitors() {
     tokio::spawn(async {
         if let Err(e) = set_monitors_power(true).await {
-            log::warn!("No pude reencender los monitores: {e}");
+            log::warn!("Failed to wake the monitors: {e}");
         }
     });
 }
 
-/// Pulsación de knob2: en vez de avanzar, vuelve siempre al primer submenú (alfabético)
-/// del grupo activo en este momento.
+/// knob2 press: instead of advancing, always returns to the currently active
+/// group's first (alphabetical) submenu.
 async fn go_to_group_first(device_id: &str) {
     let profiles = list_profiles(device_id);
     if profiles.is_empty() {
@@ -540,8 +550,8 @@ async fn go_to_group_first(device_id: &str) {
     }
 }
 
-/// knob3: sube/baja el volumen general `step.abs() * 2`% (vía PipeWire/wpctl, ya
-/// presente en el sistema — no depende de pactl/PulseAudio).
+/// knob3: raises/lowers overall volume by `step.abs() * 2`% (via PipeWire/wpctl,
+/// already present on the system — doesn't depend on pactl/PulseAudio).
 async fn adjust_volume(step: i64) {
     let pct = step.unsigned_abs() * 2;
     let arg = if step > 0 {
@@ -552,14 +562,14 @@ async fn adjust_volume(step: i64) {
     run_wpctl(["set-volume", "@DEFAULT_AUDIO_SINK@", &arg]).await;
 }
 
-/// Pulsación de knob3: mutea/desmutea el audio.
+/// knob3 press: mutes/unmutes audio.
 async fn toggle_mute() {
     run_wpctl(["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]).await;
 }
 
-/// Corre `wpctl` y loguea stdout/stderr/exit code en cualquier resultado que no sea
-/// éxito silencioso, para poder diagnosticar fallas de entorno (XDG_RUNTIME_DIR,
-/// PATH, etc.) sin tener que reproducir el bug a mano.
+/// Runs `wpctl` and logs stdout/stderr/exit code for any result that isn't a
+/// silent success, so environment failures (XDG_RUNTIME_DIR, PATH, etc.) can be
+/// diagnosed without having to reproduce the bug by hand.
 async fn run_wpctl<const N: usize>(args: [&str; N]) {
     match tokio::process::Command::new("wpctl").args(args).output().await {
         Ok(out) if out.status.success() => {
@@ -567,14 +577,14 @@ async fn run_wpctl<const N: usize>(args: [&str; N]) {
         }
         Ok(out) => {
             log::warn!(
-                "wpctl {args:?} salió con {}: stdout={:?} stderr={:?}",
+                "wpctl {args:?} exited with {}: stdout={:?} stderr={:?}",
                 out.status,
                 String::from_utf8_lossy(&out.stdout),
                 String::from_utf8_lossy(&out.stderr)
             );
         }
         Err(e) => {
-            log::warn!("wpctl {args:?} no se pudo ejecutar: {e}");
+            log::warn!("wpctl {args:?} could not be executed: {e}");
         }
     }
 }
@@ -584,14 +594,14 @@ impl openaction::GlobalEventHandler for GlobalEventHandler {}
 
 struct ActionEventHandler {}
 impl openaction::ActionEventHandler for ActionEventHandler {
-    /// Pulsar el knob: knob1 y knob3 actúan directo; knob2 (submenu) pasa por el conteo
-    /// de toques (`handle_submenu_press`) para distinguir 1/2/3+ pulsaciones.
+    /// Knob press: knob1 and knob3 act directly; knob2 (submenu) goes through tap
+    /// counting (`handle_submenu_press`) to distinguish 1/2/3+ presses.
     async fn dial_down(
         &self,
         event: DialPressEvent,
         _outbound: &mut OutboundEventManager,
     ) -> EventHandlerResult {
-        log::info!("dial_down recibido: action={} device={}", event.action, event.device);
+        log::info!("dial_down received: action={} device={}", event.action, event.device);
         wake_monitors();
         let action = event.action.rsplit('.').next().unwrap_or("");
         match action {
@@ -606,18 +616,18 @@ impl openaction::ActionEventHandler for ActionEventHandler {
         Ok(())
     }
 
-    /// Girar el knob: avanza (derecha) o retrocede (izquierda) según el signo de ticks.
-    /// knob1/knob2 pasan por `debounce_rotate`, que junta todo el gesto de giro (por
-    /// ejemplo media vuelta entera) en 1 solo paso de menú en vez de uno por detent.
-    /// knob3 (volumen) no se debounce: cada tick debe sumar/restar de inmediato para
-    /// que girarlo rápido suba/baje el volumen rápido, como se espera.
+    /// Turn the knob: advances (right) or goes back (left) depending on the sign
+    /// of ticks. knob1/knob2 go through `debounce_rotate`, which folds the whole
+    /// rotation gesture (e.g. a full half turn) into a single menu step instead of
+    /// one per detent. knob3 (volume) isn't debounced: every tick must add/subtract
+    /// immediately so turning it fast raises/lowers the volume fast, as expected.
     async fn dial_rotate(
         &self,
         event: DialRotateEvent,
         _outbound: &mut OutboundEventManager,
     ) -> EventHandlerResult {
         log::info!(
-            "dial_rotate recibido: action={} device={} ticks={}",
+            "dial_rotate received: action={} device={} ticks={}",
             event.action,
             event.device,
             event.payload.ticks
@@ -639,9 +649,9 @@ impl openaction::ActionEventHandler for ActionEventHandler {
         Ok(())
     }
 
-    /// Al abrir el property inspector: manda diagnóstico (profile actual, y la lista de
-    /// grupos o de submenús según cuál acción sea) para que el usuario vea qué detecta
-    /// el plugin en este momento, sin tener que adivinar.
+    /// When the property inspector opens: sends diagnostics (current profile, and
+    /// the list of groups or submenus depending on which action it is) so the user
+    /// can see what the plugin currently detects, without having to guess.
     async fn property_inspector_did_appear(
         &self,
         event: PropertyInspectorAppearEvent,
@@ -683,10 +693,11 @@ impl openaction::ActionEventHandler for ActionEventHandler {
         Ok(())
     }
 
-    /// El property inspector llamó a setSettings. Si trae `createRequest` (el usuario
-    /// tipeó un nombre y tocó "Crear"), crea el archivo del Profile nuevo (si no existe
-    /// ya) y cambia a él de inmediato, para que el usuario empiece a configurar sus
-    /// teclas ahí mismo sin tener que ir a la UI de OpenDeck.
+    /// The property inspector called setSettings. If it carries `createRequest`
+    /// (the user typed a name and tapped "Create"), creates the new Profile's file
+    /// (if it doesn't already exist) and switches to it immediately, so the user
+    /// can start configuring their keys right there without having to go to the
+    /// OpenDeck UI.
     async fn did_receive_settings(
         &self,
         event: DidReceiveSettingsEvent,
@@ -703,18 +714,18 @@ impl openaction::ActionEventHandler for ActionEventHandler {
             return Ok(());
         };
 
-        // Consumir el pedido de inmediato: si no limpiamos createRequest de los settings
-        // persistentes de esta acción, OpenDeck lo vuelve a mandar en cada carga del
-        // Profile/plugin y reintentaríamos crear/cambiar de nuevo indefinidamente.
+        // Consume the request immediately: if we don't clear createRequest from
+        // this action's persistent settings, OpenDeck sends it again on every
+        // Profile/plugin load and we'd retry creating/switching indefinitely.
         let _ = outbound
             .set_settings(event.context.clone(), serde_json::json!({}))
             .await;
 
-        // Si se crea desde el PI del knob2 (submenu) y el usuario tipeó solo el nombre
-        // del submenú sin el prefijo "Grupo - ", se lo anteponemos nosotros con el
-        // grupo activo en este momento. Sin esto, un nombre sin guion queda como su
-        // propio grupo de un solo elemento, y aparece en el ciclo de knob1 en vez de
-        // anidado dentro del grupo donde el usuario quería que esté.
+        // If created from knob2's PI (submenu) and the user typed only the
+        // submenu's name without the "Group - " prefix, we prepend it ourselves
+        // with the currently active group. Without this, a name with no hyphen
+        // ends up as its own single-element group, and shows up in knob1's cycle
+        // instead of nested inside the group the user meant it for.
         let action = event.action.rsplit('.').next().unwrap_or("");
         let name = if action == "submenu" && !typed_name.contains(" - ") {
             let current = current_profile(&event.device).await.unwrap_or_default();
@@ -729,10 +740,10 @@ impl openaction::ActionEventHandler for ActionEventHandler {
         };
 
         match create_profile_file(&event.device, &name) {
-            Ok(true) => log::info!("Profile '{name}' creado para device {}", event.device),
-            Ok(false) => log::info!("Profile '{name}' ya existía, cambiando igual"),
+            Ok(true) => log::info!("Profile '{name}' created for device {}", event.device),
+            Ok(false) => log::info!("Profile '{name}' already existed, switching to it anyway"),
             Err(e) => {
-                log::warn!("No pude crear el profile '{name}': {e}");
+                log::warn!("Failed to create profile '{name}': {e}");
                 return Ok(());
             }
         }

@@ -1,52 +1,53 @@
 # opendeck-menu-navigator
 
-Plugin de [OpenDeck](https://github.com/nekename/OpenDeck) para navegar los **Profiles**
-nativos de OpenDeck girando los knobs/encoders, en vez de tener que tocar la pantalla o
-abrir el editor.
+[OpenDeck](https://github.com/nekename/OpenDeck) plugin for navigating OpenDeck's
+native **Profiles** by turning the knobs/encoders, instead of having to touch the
+screen or open the editor.
 
-**Genérico**: funciona con cualquier dispositivo OpenDeck que tenga al menos un encoder
-asignable (knob/dial). No depende del protocolo del K1 Pro.
+**Generic**: works with any OpenDeck device that has at least one assignable
+encoder (knob/dial). Doesn't depend on the K1 Pro protocol.
 
-## Qué hace
+## What it does
 
-- No inventa un sistema de menús propio: usa los **Profiles** que ya existen en OpenDeck.
-- Convención de nombres: un Profile llamado `"Trabajo - Edición"` pertenece al grupo
-  `"Trabajo"`, submenú `"Edición"` (separador `" - "`).
-- **Knob 1**: cicla entre grupos (el prefijo antes de `" - "`).
-- **Knob 2**: cicla entre los submenús dentro del grupo actual.
-- **Knob 3**: sube/baja el volumen general (presión = mute/unmute), vía `wpctl`
+- Doesn't invent its own menu system: it uses the **Profiles** that already exist in OpenDeck.
+- Naming convention: a Profile called `"Work - Editing"` belongs to the group
+  `"Work"`, submenu `"Editing"` (separator `" - "`).
+- **Knob 1**: cycles between groups (the prefix before `" - "`).
+- **Knob 2**: cycles between the submenus within the current group.
+- **Knob 3**: raises/lowers overall volume (press = mute/unmute), via `wpctl`
   (PipeWire).
-- Desde la v1.1.0: puede crear Profiles nuevos directamente desde el propio plugin
-  (escribe el JSON de Profile de OpenDeck).
-- Desde la v1.1.9: knob1/knob2/knob3 se sincronizan siempre con lo configurado en el
-  Profile "Default" — basta con asignarlos una vez ahí y se propagan solos a cualquier
-  Profile nuevo, sin tener que reasignarlos a mano en cada menú.
-- Desde la v1.1.10: knob1/knob2 tienen debounce. El encoder físico dispara un evento de
-  giro por cada detent que pasa, así que un solo gesto (por ejemplo media vuelta) generaba
-  varios eventos seguidos y el menú saltaba 5, 6 o más posiciones de una sola pasada. Ahora
-  los ticks de un mismo gesto se acumulan y la navegación se ejecuta recién cuando pasan
-  250ms sin ningún tick nuevo de ese knob — siempre 1 solo paso de menú por gesto. Esto
-  agrega ~250ms de demora entre que se termina de girar y que el menú reacciona; el valor
-  está en `ROTATE_QUIET_PERIOD` (`src/main.rs`). Knob3 (volumen) no tiene este debounce:
-  responde a cada tick de inmediato, como se espera de un control continuo.
-- Internamente usa el evento `switchProfile` de OpenDeck, que no está documentado
-  públicamente — encontrado por ingeniería inversa de los binarios de OpenDeck.
+- Since v1.1.0: can create new Profiles directly from the plugin itself
+  (writes OpenDeck's Profile JSON).
+- Since v1.1.9: knob1/knob2/knob3 are always synced with what's configured in the
+  "Default" Profile — just assign them once there and they propagate on their own
+  to any new Profile, without having to reassign them by hand in every menu.
+- Since v1.1.10: knob1/knob2 have debounce. The physical encoder fires one rotation
+  event per detent it passes, so a single gesture (e.g. half a turn) generated
+  several events in a row and the menu would jump 5, 6 or more positions in one
+  pass. Now the ticks of the same gesture are accumulated and the navigation only
+  executes once 250ms pass with no new tick from that knob — always a single menu
+  step per gesture. This adds ~250ms of delay between finishing the turn and the
+  menu reacting; the value lives in `ROTATE_QUIET_PERIOD` (`src/main.rs`). Knob3
+  (volume) doesn't have this debounce: it responds to every tick immediately, as
+  expected of a continuous control.
+- Internally uses OpenDeck's `switchProfile` event, which isn't publicly
+  documented — found by reverse-engineering OpenDeck's binaries.
 
-## Compilar
+## Build
 
 ```bash
 just package
 ```
 
-Genera `build/com.community.opendeck-menu-navigator.sdPlugin/` y el `.zip` instalable.
+Generates `build/com.community.opendeck-menu-navigator.sdPlugin/` and the installable `.zip`.
 
-## Instalar
+## Install
 
-En OpenDeck: **Plugins → Install from file**, elegí el `.zip`.
+In OpenDeck: **Plugins → Install from file**, pick the `.zip`.
 
-## Estado conocido
+## Known state
 
-Si el giro de un knob no dispara el cambio de menú, confirmar que el driver del
-dispositivo (ej. `opendeck-k1pro-plugin`) tenga el bloque `"Encoder"` +
-`TriggerDescription` en su `manifest.json` — sin eso, OpenDeck no expone el evento de giro
-del encoder a ningún plugin, sea cual sea.
+If turning a knob doesn't trigger the menu change, confirm that the device's
+driver (e.g. `opendeck-k1pro-plugin`) has the `"Encoder"` block +
+`TriggerDescription` in its `manifest.json` — without that, OpenDeck doesn't
+expose the encoder's rotation event to any plugin, no matter which one.

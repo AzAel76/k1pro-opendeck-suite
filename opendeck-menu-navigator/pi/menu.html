@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <script>
         let context = null;
         let websocket = null;
-        let actionKind = null; // "menu" o "submenu"
+        let actionKind = null; // "menu" or "submenu"
         let settings = {};
 
         function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, inRegisterEvent, inInfo, inActionInfo) {
@@ -16,13 +16,13 @@
             settings = (inActionInfo.payload && inActionInfo.payload.settings) || {};
 
             document.getElementById("title").textContent =
-                actionKind === "submenu" ? "Navegador de Submenú (knob2)" : "Navegador de Menú (knob1)";
+                actionKind === "submenu" ? "Submenu Navigator (knob2)" : "Menu Navigator (knob1)";
             document.getElementById("createLabel").textContent =
                 actionKind === "submenu"
-                    ? "Crear submenú dentro del grupo activo (solo el nombre, ej. 'Gráficos' — el grupo se antepone solo)"
-                    : "Crear menú nuevo (ej. 'Excel' o 'Excel - Fórmulas' si ya querés que tenga submenús)";
+                    ? "Create a submenu within the active group (just the name, e.g. 'Charts' — the group is prepended automatically)"
+                    : "Create a new menu (e.g. 'Excel' or 'Excel - Formulas' if you already want it to have submenus)";
             document.getElementById("newName").placeholder =
-                actionKind === "submenu" ? "Gráficos" : "Excel - Fórmulas";
+                actionKind === "submenu" ? "Charts" : "Excel - Formulas";
 
             if (actionKind === "submenu") {
                 document.getElementById("tapSection").style.display = "block";
@@ -46,13 +46,13 @@
         }
 
         function renderDiagnostics(d) {
-            document.getElementById("currentProfile").textContent = d.currentProfile || "(ninguno)";
-            document.getElementById("currentGroup").textContent = d.currentGroup || "(ninguno)";
+            document.getElementById("currentProfile").textContent = d.currentProfile || "(none)";
+            document.getElementById("currentGroup").textContent = d.currentGroup || "(none)";
             const ul = document.getElementById("list");
             ul.innerHTML = "";
             if (!d.list || d.list.length === 0) {
                 const li = document.createElement("li");
-                li.textContent = "(ninguno todavía)";
+                li.textContent = "(none yet)";
                 li.style.color = "#888";
                 ul.appendChild(li);
             } else {
@@ -83,7 +83,7 @@
                 context: context,
                 payload: { createRequest: name, createNonce: Date.now() },
             }));
-            document.getElementById("status").textContent = "Creando '" + name + "' y cambiando a él...";
+            document.getElementById("status").textContent = "Creating '" + name + "' and switching to it...";
             input.value = "";
         }
     </script>
@@ -109,12 +109,12 @@
     </style>
 </head>
 <body>
-    <h3 id="title">Navegador</h3>
+    <h3 id="title">Navigator</h3>
 
-    <div class="diag-row">Profile activo ahora: <b id="currentProfile">...</b></div>
-    <div class="diag-row">Grupo activo: <b id="currentGroup">...</b></div>
+    <div class="diag-row">Currently active Profile: <b id="currentProfile">...</b></div>
+    <div class="diag-row">Active group: <b id="currentGroup">...</b></div>
     <div class="item">
-        <span class="label">Detectados en el ciclo de este knob:</span>
+        <span class="label">Detected in this knob's cycle:</span>
         <ul id="list"><li>...</li></ul>
     </div>
 
@@ -122,42 +122,42 @@
 
     <div id="tapSection" style="display:none;">
         <div class="item">
-            <span class="label">Doble toque (2 veces seguidas)</span>
+            <span class="label">Double tap (2 in a row)</span>
             <select id="tap2Action" onchange="setTapAction('tap2Action', this.value)">
-                <option value="monitors_off">Apagar monitores (sesión sigue corriendo)</option>
-                <option value="lock">Bloquear pantalla</option>
-                <option value="suspend">Suspender</option>
-                <option value="reboot">Reiniciar</option>
-                <option value="shutdown">Apagar la PC</option>
-                <option value="none">Ninguna</option>
+                <option value="monitors_off">Turn off monitors (session keeps running)</option>
+                <option value="lock">Lock screen</option>
+                <option value="suspend">Suspend</option>
+                <option value="reboot">Reboot</option>
+                <option value="shutdown">Shut down the PC</option>
+                <option value="none">None</option>
             </select>
         </div>
         <div class="item">
-            <span class="label">Triple toque (3 veces o más, seguidas)</span>
+            <span class="label">Triple tap (3 or more in a row)</span>
             <select id="tap3Action" onchange="setTapAction('tap3Action', this.value)">
-                <option value="shutdown">Apagar la PC</option>
-                <option value="monitors_off">Apagar monitores (sesión sigue corriendo)</option>
-                <option value="lock">Bloquear pantalla</option>
-                <option value="suspend">Suspender</option>
-                <option value="reboot">Reiniciar</option>
-                <option value="none">Ninguna</option>
+                <option value="shutdown">Shut down the PC</option>
+                <option value="monitors_off">Turn off monitors (session keeps running)</option>
+                <option value="lock">Lock screen</option>
+                <option value="suspend">Suspend</option>
+                <option value="reboot">Reboot</option>
+                <option value="none">None</option>
             </select>
         </div>
         <p style="font-size:11px;color:#888;margin-top:-6px;">
-            El toque simple (1 vez) mantiene siempre la función original: ir al primer submenú del grupo activo.
-            Para que 2 o 3 toques cuenten como ráfaga, hay que darlos RÁPIDO y seguidos
-            (menos de 0,6s entre uno y el otro), como un doble-click de mouse — no esperar entre ellos.
+            A single tap always keeps the original function: go to the active group's first submenu.
+            For 2 or 3 taps to count as a burst, they have to be given FAST and in a row
+            (less than 0.6s apart), like a mouse double-click — don't pause between them.
         </p>
         <hr>
     </div>
 
     <div class="item">
-        <span class="label" id="createLabel">Crear nuevo</span>
-        <input type="text" id="newName" placeholder="Excel - Fórmulas">
-        <button onclick="createProfile()">Crear y cambiar a él</button>
+        <span class="label" id="createLabel">Create new</span>
+        <input type="text" id="newName" placeholder="Excel - Formulas">
+        <button onclick="createProfile()">Create and switch to it</button>
         <p style="font-size:11px;color:#888;margin-top:6px;">
-            Crea el Profile vacío y cambia a él de inmediato — ahí mismo podés asignarle
-            acciones a las 6 teclas como en cualquier otro Profile de OpenDeck.
+            Creates the empty Profile and switches to it immediately — right there you can assign
+            actions to the 6 keys just like on any other OpenDeck Profile.
         </p>
     </div>
 
