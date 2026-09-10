@@ -1,43 +1,43 @@
 # opendeck-gif-player
 
-Plugin de [OpenDeck](https://github.com/nekename/OpenDeck) que anima un `.gif` en loop, a
-su velocidad nativa, en cualquier tecla con pantalla LCD.
+[OpenDeck](https://github.com/nekename/OpenDeck) plugin that loops a `.gif` animation, at
+its native speed, on any key with an LCD screen.
 
-**Genérico**: no depende del protocolo del K1 Pro ni de ningún hardware específico — solo
-llama a `setImage` como cualquier otro plugin (reloj, gráfico de hardware, etc.). El driver
-del dispositivo (`opendeck-k1pro-plugin` u otro) es el que recibe esas imágenes y las manda
-a la pantalla física.
+**Generic**: it does not depend on the K1 Pro protocol or on any specific hardware — it
+just calls `setImage` like any other plugin (clock, hardware graph, etc.). The device
+driver (`opendeck-k1pro-plugin` or another) is what receives those images and sends them
+to the physical screen.
 
-## Por qué existe
+## Why it exists
 
-OpenDeck no anima un `.gif` asignado como ícono estático: manda un único frame y nunca más.
-Este plugin decodifica el GIF completo y hace su propio loop, mandando cada frame con
-`setImage` y respetando el delay nativo de cada cuadro.
+OpenDeck doesn't animate a `.gif` assigned as a static icon: it sends a single frame and
+never more. This plugin decodes the full GIF and runs its own loop, sending each frame
+with `setImage` and honoring each frame's native delay.
 
-## Qué hace
+## What it does
 
-- Elegís un archivo `.gif` desde el inspector de propiedades de la tecla; se reproduce en
-  loop indefinidamente.
-- Acción opcional al pulsar la tecla (no afecta la animación, sigue en su propio loop):
-  - Abrir una URL.
-  - Ejecutar un comando o lanzar una app.
-  - Simular una combinación de teclas vía `ydotool` (sintaxis libre, ej. `ctrl+alt+t`,
-    `alt+F4` — sin alias de teclas especiales; para eso usar `opendeck-key-macro`).
+- You pick a `.gif` file from the key's property inspector; it plays in a loop
+  indefinitely.
+- Optional action on key press (does not affect the animation, which keeps its own loop):
+  - Open a URL.
+  - Run a command or launch an app.
+  - Simulate a key combination via `ydotool` (free-form syntax, e.g. `ctrl+alt+t`,
+    `alt+F4` — no special-key aliases; for that use `opendeck-key-macro`).
 
-## Requisitos
+## Requirements
 
-- Para la acción "hotkey": `ydotool` instalado y accesible en el `PATH` (no necesita
-  `ydotoold` corriendo si vas a usar `ydotool` con xdotool/X11 — en Wayland sí necesitás el
-  daemon, ver el README de `opendeck-key-macro` para el setup completo).
+- For the "hotkey" action: `ydotool` installed and accessible on the `PATH` (doesn't need
+  `ydotoold` running if you're going to use `ydotool` with xdotool/X11 — on Wayland you do
+  need the daemon, see the `opendeck-key-macro` README for the full setup).
 
-## Compilar
+## Build
 
 ```bash
 just package
 ```
 
-Genera `build/com.community.opendeck-gif-player.sdPlugin/` y el `.zip` instalable.
+Generates `build/com.community.opendeck-gif-player.sdPlugin/` and the installable `.zip`.
 
-## Instalar
+## Install
 
-En OpenDeck: **Plugins → Install from file**, elegí el `.zip`.
+In OpenDeck: **Plugins → Install from file**, pick the `.zip`.

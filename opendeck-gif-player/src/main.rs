@@ -12,24 +12,25 @@ use tokio_util::{sync::CancellationToken, task::TaskTracker};
 #[cfg(not(target_os = "windows"))]
 use tokio::signal::unix::{SignalKind, signal};
 
-/// Token de cancelación por contexto de acción (una tecla puede tener un GIF asignado).
-/// Permite parar el loop de animación anterior cuando se asigna un GIF nuevo o la tecla
-/// desaparece (will_disappear), sin dejar tasks huérfanas corriendo.
+/// Cancellation token per action context (a key can have a GIF assigned to it).
+/// Lets us stop the previous animation loop when a new GIF is assigned or the key
+/// disappears (will_disappear), without leaving orphaned tasks running.
 static ANIM_TOKENS: LazyLock<RwLock<HashMap<String, CancellationToken>>> =
     LazyLock::new(|| RwLock::new(HashMap::new()));
 static TRACKER: LazyLock<Mutex<TaskTracker>> = LazyLock::new(|| Mutex::new(TaskTracker::new()));
 
-/// Piso de delay entre frames. Además del caso "GIF declara delay=0" (que los navegadores
-/// tratan como ~20ms por convención), este piso mitiga un bug confirmado del CORE de
-/// OpenDeck (no nuestro): acciones que llaman `setImage` muy seguido hacen que el proceso
-/// `opendeck` entre en un loop de asignación de memoria (memfd_create/mmap/munmap) que
-/// nunca se asienta y termina saturando la CPU hasta tildar toda la app — ver
-/// https://github.com/nekename/OpenDeck/issues/408 (relacionado:
-/// https://github.com/nekename/OpenDeck/issues/249). Confirmado en hardware: con GIFs a su
-/// delay nativo (mínimo previo 20ms = hasta 50 fps, y varios GIFs a la vez en un mismo
-/// perfil suman aún más `setImage`/seg) el core se tildaba en 1-5 min; con este piso más
-/// alto, 9+ min sin señales de cuelgue. No arregla el bug de OpenDeck, solo evita
-/// dispararlo — sacar este piso (o bajarlo) si upstream lo corrige.
+/// Floor on the delay between frames. Besides the "GIF declares delay=0" case (which
+/// browsers treat as ~20ms by convention), this floor mitigates a confirmed bug in the
+/// OpenDeck CORE (not ours): actions that call `setImage` too frequently make the
+/// `opendeck` process enter a memory-allocation loop (memfd_create/mmap/munmap) that
+/// never settles down and ends up saturating the CPU until the whole app freezes — see
+/// https://github.com/nekename/OpenDeck/issues/408 (related:
+/// https://github.com/nekename/OpenDeck/issues/249). Confirmed on hardware: with GIFs at
+/// their native delay (previous minimum 20ms = up to 50 fps, and several GIFs at once on
+/// the same profile add up to even more `setImage`/sec) the core would freeze within 1-5
+/// min; with this higher floor, 9+ min with no signs of hanging. This doesn't fix the
+/// OpenDeck bug, it just avoids triggering it — remove this floor (or lower it) if
+/// upstream fixes it.
 const MIN_FRAME_DELAY_MS: u64 = 150;
 
 struct DecodedFrame {
@@ -37,12 +38,13 @@ struct DecodedFrame {
     delay_ms: u64,
 }
 
-/// Decodifica un GIF completo (bytes crudos) a una lista de frames ya codificados como
-/// JPEG en data URL, listos para `set_image`. El decoder de GIF de la crate `image` ya
-/// entrega cada Frame COMPLETO (no un delta) — el compositing de disposal-method/paleta ya
-/// está hecho. Lo único que hacemos acá es aplanar el canal alpha sobre NEGRO: mismo
-/// método validado en el driver K1 Pro (sin esto, los GIFs con transparencia muestran un
-/// glitch de color, porque el fondo quedaría blanco en vez de negro al descartar el alpha).
+/// Decodes a complete GIF (raw bytes) into a list of frames already encoded as JPEG data
+/// URLs, ready for `set_image`. The GIF decoder from the `image` crate already delivers
+/// each Frame COMPLETE (not a delta) — the disposal-method/palette compositing is already
+/// done. The only thing we do here is flatten the alpha channel onto BLACK: the same
+/// method validated in the K1 Pro driver (without this, GIFs with transparency show a
+/// color glitch, because the background would end up white instead of black when the
+/// alpha is discarded).
 fn decode_gif(bytes: &[u8]) -> Result<Vec<DecodedFrame>, String> {
     let decoder = GifDecoder::new(Cursor::new(bytes)).map_err(|e| e.to_string())?;
     let frames = decoder.into_frames();
@@ -81,29 +83,29 @@ fn decode_gif(bytes: &[u8]) -> Result<Vec<DecodedFrame>, String> {
     }
 
     if out.is_empty() {
-        return Err("GIF sin frames".to_string());
+        return Err("GIF has no frames".to_string());
     }
 
     Ok(out)
 }
 
-/// Para la animación corriendo (si hay alguna) para este contexto de acción.
+/// Stops the currently running animation (if any) for this action context.
 async fn stop_animation(context: &str) {
     if let Some(token) = ANIM_TOKENS.write().await.remove(context) {
         token.cancel();
     }
 }
 
-/// Arranca (reemplazando cualquier animación previa) el loop para este contexto: manda
-/// cada frame con `set_image` y espera su delay nativo, indefinidamente, hasta que se
-/// cancele (will_disappear, o un GIF nuevo reemplaza al actual vía did_receive_settings).
+/// Starts (replacing any previous animation) the loop for this context: sends each frame
+/// with `set_image` and waits its native delay, indefinitely, until it is cancelled
+/// (will_disappear, or a new GIF replaces the current one via did_receive_settings).
 async fn start_animation(context: String, gif_b64: String) {
     stop_animation(&context).await;
 
     let bytes = match BASE64.decode(gif_b64.as_bytes()) {
         Ok(b) => b,
         Err(e) => {
-            log::error!("GIF base64 inválido para {context}: {e}");
+            log::error!("Invalid base64 GIF for {context}: {e}");
             return;
         }
     };
@@ -111,12 +113,12 @@ async fn start_animation(context: String, gif_b64: String) {
     let frames = match decode_gif(&bytes) {
         Ok(f) => f,
         Err(e) => {
-            log::error!("No pude decodificar el GIF para {context}: {e}");
+            log::error!("Could not decode the GIF for {context}: {e}");
             return;
         }
     };
 
-    log::info!("Animación arrancada para {context}: {} frames", frames.len());
+    log::info!("Animation started for {context}: {} frames", frames.len());
 
     let token = CancellationToken::new();
     ANIM_TOKENS
@@ -136,7 +138,7 @@ async fn start_animation(context: String, gif_b64: String) {
                         .set_image(context.clone(), Some(frame.data_url.clone()), None)
                         .await
                     {
-                        log::warn!("set_image falló para {context}: {e}");
+                        log::warn!("set_image failed for {context}: {e}");
                     }
                 }
                 tokio::select! {
@@ -148,9 +150,9 @@ async fn start_animation(context: String, gif_b64: String) {
     });
 }
 
-/// Ejecuta la acción configurada para la pulsación de tecla (independiente de la
-/// animación del GIF, que sigue su propio loop): abrir una URL, correr un comando de
-/// shell, o simular una combinación de teclas.
+/// Runs the action configured for the key press (independent of the GIF animation, which
+/// keeps running its own loop): open a URL, run a shell command, or simulate a key
+/// combination.
 async fn run_key_action(action_type: &str, action_value: &str) {
     if action_value.trim().is_empty() {
         return;
@@ -159,7 +161,7 @@ async fn run_key_action(action_type: &str, action_value: &str) {
     match action_type {
         "url" => {
             if let Err(e) = open::that(action_value) {
-                log::warn!("No pude abrir la URL '{action_value}': {e}");
+                log::warn!("Could not open the URL '{action_value}': {e}");
             }
         }
         "command" => {
@@ -174,14 +176,15 @@ async fn run_key_action(action_type: &str, action_value: &str) {
                 .arg(action_value)
                 .spawn();
             if let Err(e) = result {
-                log::warn!("No pude ejecutar el comando '{action_value}': {e}");
+                log::warn!("Could not run the command '{action_value}': {e}");
             }
         }
-        // Usa `ydotool key <combo>` (ej. "ctrl+alt+t", "Alt+F4") tal cual lo escribe el
-        // usuario — ydotool ya acepta esa sintaxis simbólica directamente, no hace falta
-        // mapear nombres a códigos de tecla nosotros. Requiere ydotool instalado y el
-        // usuario en el grupo con acceso a /dev/uinput (no requiere ydotoold corriendo).
-        // En Wayland (no X11), es la única vía viable: xdotool no funciona ahí.
+        // Uses `ydotool key <combo>` (e.g. "ctrl+alt+t", "Alt+F4") exactly as the user
+        // typed it — ydotool already accepts that symbolic syntax directly, so we don't
+        // need to map names to key codes ourselves. Requires ydotool installed and the
+        // user in the group with access to /dev/uinput (does not require ydotoold to be
+        // running). On Wayland (not X11), it's the only viable route: xdotool doesn't
+        // work there.
         "hotkey" => {
             if let Err(e) = std::process::Command::new("ydotool")
                 .arg("key")
@@ -189,7 +192,7 @@ async fn run_key_action(action_type: &str, action_value: &str) {
                 .spawn()
             {
                 log::warn!(
-                    "No pude simular la combinación '{action_value}' (¿está instalado ydotool?): {e}"
+                    "Could not simulate the combination '{action_value}' (is ydotool installed?): {e}"
                 );
             }
         }
@@ -202,8 +205,8 @@ impl openaction::GlobalEventHandler for GlobalEventHandler {}
 
 struct ActionEventHandler {}
 impl openaction::ActionEventHandler for ActionEventHandler {
-    /// Al pulsar la tecla: ejecuta la acción configurada (URL/comando/hotkey), si hay
-    /// alguna. La animación del GIF sigue corriendo en su propio loop, sin verse afectada.
+    /// On key press: runs the configured action (URL/command/hotkey), if there is one.
+    /// The GIF animation keeps running in its own loop, unaffected.
     async fn key_down(
         &self,
         event: KeyEvent,
@@ -222,8 +225,8 @@ impl openaction::ActionEventHandler for ActionEventHandler {
         Ok(())
     }
 
-    /// La tecla aparece (se asigna la acción, se carga el perfil, etc.): si ya tiene un
-    /// GIF guardado en settings, arranca la animación.
+    /// The key appears (the action is assigned, the profile loads, etc.): if it already
+    /// has a GIF saved in settings, starts the animation.
     async fn will_appear(
         &self,
         event: AppearEvent,
@@ -240,8 +243,8 @@ impl openaction::ActionEventHandler for ActionEventHandler {
         Ok(())
     }
 
-    /// La tecla desaparece (se quita la acción, se cambia de perfil): para la animación
-    /// para no dejar el loop corriendo en el vacío.
+    /// The key disappears (the action is removed, the profile changes): stops the
+    /// animation so the loop isn't left running into the void.
     async fn will_disappear(
         &self,
         event: AppearEvent,
@@ -251,8 +254,9 @@ impl openaction::ActionEventHandler for ActionEventHandler {
         Ok(())
     }
 
-    /// El property inspector llamó a setSettings (el usuario eligió un .gif nuevo, o lo
-    /// quitó): reemplaza la animación en curso por la nueva, o la detiene si no hay GIF.
+    /// The property inspector called setSettings (the user chose a new .gif, or removed
+    /// it): replaces the running animation with the new one, or stops it if there is no
+    /// GIF.
     async fn did_receive_settings(
         &self,
         event: DidReceiveSettingsEvent,
