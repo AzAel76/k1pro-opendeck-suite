@@ -1,32 +1,32 @@
-# OpenDeck — Stream Dock K1 Pro (plugin no oficial)
+# OpenDeck — Stream Dock K1 Pro (unofficial plugin)
 
-Plugin de OpenDeck para el **HOTSPOTEK / Mirabox Stream Dock K1 Pro** (`5548:1025`, firmware V3),
-que usa el protocolo "CRT". Fork del plugin `opendeck-akp153` de 4ndv, adaptado a:
+OpenDeck plugin for the **HOTSPOTEK / Mirabox Stream Dock K1 Pro** (`5548:1025`, firmware V3),
+which uses the "CRT" protocol. Fork of 4ndv's `opendeck-akp153` plugin, adapted to:
 
-- Layout **2×3 = 6 teclas LCD + 3 knobs** (el akp153 es 3×6 sin knobs).
-- PID `5548:1025` como `Kind::K1Pro`, protocolo v3.
-- Imagen **JPEG 64×64** (el akp153 usa 85/95).
-- Envío de `CONNECT` al iniciar + keepalive cada 2s (sin esto el firmware vuelve a standalone).
-- Mapeo de los 3 knobs a encoders (giro = EncoderTwist, pulsar = EncoderDown/Up).
+- **2×3 = 6 LCD keys + 3 knobs** layout (the akp153 is 3×6 with no knobs).
+- PID `5548:1025` as `Kind::K1Pro`, protocol v3.
+- **64×64 JPEG** image (the akp153 uses 85/95).
+- Sending `CONNECT` on startup + keepalive every 2s (without this the firmware falls back to standalone).
+- Mapping of the 3 knobs to encoders (twist = EncoderTwist, press = EncoderDown/Up).
 
-## Requisitos de compilación
+## Build requirements
 
-- Rust 1.87+ con target `x86_64-unknown-linux-gnu`:
+- Rust 1.87+ with the `x86_64-unknown-linux-gnu` target:
   ```
   rustup target add x86_64-unknown-linux-gnu
   ```
-- `just` (https://just.systems) y `zip`.
+- `just` (https://just.systems) and `zip`.
 
-## Compilar
+## Build
 
 ```
 just package
 ```
 
-Genera `build/com.community.opendeck-k1pro.sdPlugin/` y el zip
+Generates `build/com.community.opendeck-k1pro.sdPlugin/` and the zip
 `build/opendeck-k1pro.plugin.zip`.
 
-Si preferís sin `just`:
+If you'd rather not use `just`:
 ```
 cargo build --release --target x86_64-unknown-linux-gnu --target-dir target/plugin-linux
 mkdir -p build/com.community.opendeck-k1pro.sdPlugin
@@ -35,57 +35,57 @@ cp target/plugin-linux/x86_64-unknown-linux-gnu/release/opendeck-k1pro \
    build/com.community.opendeck-k1pro.sdPlugin/opendeck-k1pro-linux
 ```
 
-## Instalar
+## Install
 
-1. En OpenDeck: **Plugins → Install from file** y elegí el `.zip` (o copiá la carpeta
-   `.sdPlugin` al directorio de plugins de OpenDeck).
-2. Copiá las reglas udev y recargá:
+1. In OpenDeck: **Plugins → Install from file** and pick the `.zip` (or copy the
+   `.sdPlugin` folder to OpenDeck's plugins directory).
+2. Copy the udev rules and reload them:
    ```
    sudo cp 40-opendeck-k1pro.rules /etc/udev/rules.d/
    sudo udevadm control --reload-rules && sudo udevadm trigger
    ```
-3. Desenchufá y reenchufá el teclado. Reiniciá OpenDeck.
+3. Unplug and replug the keyboard. Restart OpenDeck.
 
-## Estado / riesgos conocidos (leer antes de probar)
+## Status / known risks (read before testing)
 
-Este fork está armado a partir de ingeniería inversa del protocolo y NO se pudo compilar
-ni probar en hardware antes de entregártelo. Puntos donde puede fallar y cómo diagnosticar:
+This fork was put together from reverse-engineering the protocol and could NOT be compiled
+or tested on hardware before being handed off to you. Points where it may fail and how to diagnose:
 
-1. **Detección.** Lo primero a confirmar: que OpenDeck liste "Stream Dock K1 Pro". Si dice
-   "No devices detected", revisá las reglas udev y que el PID sea `1025` (`lsusb`).
+1. **Detection.** The first thing to confirm: that OpenDeck lists "Stream Dock K1 Pro". If it says
+   "No devices detected", check the udev rules and that the PID is `1025` (`lsusb`).
 
-2. **CONNECT/handshake.** mirajazz v3 manda `DIS`+`LIG` al iniciar y `CONNECT` en keep_alive().
-   Agregamos `keep_alive()` al iniciar + cada 2s. Si las teclas aparecen pero NO disparan
-   acciones (siguen mostrando el menú interno del firmware), puede faltar parte del handshake
-   (en nuestro driver Python mandábamos además WEB/LAYER/RGBS). En ese caso hay que extender
-   el `initialize()` — avisá y lo resolvemos.
+2. **CONNECT/handshake.** mirajazz v3 sends `DIS`+`LIG` on startup and `CONNECT` in keep_alive().
+   We added `keep_alive()` on startup + every 2s. If the keys show up but do NOT trigger
+   actions (they keep showing the firmware's internal menu), part of the handshake may be
+   missing (in our Python driver we also sent WEB/LAYER/RGBS). In that case the
+   `initialize()` needs to be extended — flag it and we'll fix it.
 
-3. **Knobs.** El mapeo de códigos (0x50/0x51/0x60/0x61/0x90/0x91 giro; 0x25/0x30/0x31 pulsar)
-   está en `src/inputs.rs`. Si un knob hace lo de otro, o el giro va al revés, se ajusta ahí.
+3. **Knobs.** The code mapping (0x50/0x51/0x60/0x61/0x90/0x91 twist; 0x25/0x30/0x31 press)
+   is in `src/inputs.rs`. If one knob behaves like another, or the twist direction is reversed, adjust it there.
 
-4. **Imagen 64×64 / rotación.** Si los íconos salen rotados o glitchados, cambiar `Rot270`
-   y/o `ImageMirroring` en `src/mappings.rs` (`get_image_format_for_key`).
+4. **64×64 image / rotation.** If the icons come out rotated or glitched, change `Rot270`
+   and/or `ImageMirroring` in `src/mappings.rs` (`get_image_format_for_key`).
 
-5. **Logs.** OpenDeck guarda logs de plugin; corré OpenDeck desde terminal para ver los
-   `log::info!`/`log::error!` de este plugin (especialmente "Processing input: 0x..").
+5. **Logs.** OpenDeck stores plugin logs; run OpenDeck from a terminal to see this plugin's
+   `log::info!`/`log::error!` output (especially "Processing input: 0x..").
 
-## Basado en
+## Based on
 
-- `opendeck-akp153` y `mirajazz` de Andrey Viktorov (4ndv) — GPL-3.0.
+- `opendeck-akp153` and `mirajazz` by Andrey Viktorov (4ndv) — GPL-3.0.
 
-## Toggle standalone ↔ software (gesto por knob)
+## Standalone ↔ software toggle (knob gesture)
 
-A partir de la v0.4.0 el plugin alterna entre modo software (OpenDeck) y el modo
-standalone nativo del teclado **sin scripts externos**, usando un gesto:
+As of v0.4.0 the plugin switches between software mode (OpenDeck) and the keyboard's
+native standalone mode **without external scripts**, using a gesture:
 
-- **Triple-pulsación de knob1** (3 pulsaciones rápidas, < 0.9 s) estando en software
-  → el teclado vuelve a sus menús nativos (teclas dedicadas Insert/Home/PgUp/PgDn/End/Delete).
-  El plugin deja de mandar keepalive pero sigue escuchando.
-- **Triple-toque de knob1/knob2** estando en standalone (el firmware emite DEVCFG)
-  → el plugin rehace el handshake y OpenDeck retoma el control, reenviando las imágenes.
+- **Triple-press of knob1** (3 quick presses, < 0.9 s) while in software
+  → the keyboard goes back to its native menus (dedicated Insert/Home/PgUp/PgDn/End/Delete keys).
+  The plugin stops sending keepalive but keeps listening.
+- **Triple-tap of knob1/knob2** while in standalone (the firmware emits DEVCFG)
+  → the plugin redoes the handshake and OpenDeck takes back control, resending the images.
 
-Notas:
-- La **pulsación de knob1 queda reservada** para el toggle (no se reenvía a OpenDeck como
-  acción de encoder). El **giro de knob1** y los knobs 2 y 3 siguen disponibles.
-- Parámetros ajustables en `src/device.rs`: `TOGGLE_TAPS` (cantidad de toques) y
-  `TOGGLE_WINDOW` (ventana de tiempo).
+Notes:
+- **Pressing knob1 is reserved** for the toggle (it isn't resent to OpenDeck as an
+  encoder action). **Twisting knob1** and knobs 2 and 3 remain available.
+- Adjustable parameters in `src/device.rs`: `TOGGLE_TAPS` (number of taps) and
+  `TOGGLE_WINDOW` (time window).

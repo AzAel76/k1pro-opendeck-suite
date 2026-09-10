@@ -15,93 +15,93 @@
 </head>
 <body>
   <div class="row">
-    <label>Animación</label>
+    <label>Animation</label>
     <select id="anim">
-      <option value="cycle">⟳ Ciclar todas (cada pulsación: siguiente)</option>
-      <option value="custom">🎨 Custom: efecto + 2 colores alternando</option>
+      <option value="cycle">⟳ Cycle through all (each press: next)</option>
+      <option value="custom">🎨 Custom: effect + 2 alternating colors</option>
       <optgroup label="Firmware (rainbow multicolor)">
-        <option value="fw:1">Gradiente rainbow</option>
-        <option value="fw:2">Respiración</option>
-        <option value="fw:3">Onda</option>
-        <option value="fw:4">Onda arriba-abajo</option>
-        <option value="fw:5">Molino</option>
-        <option value="fw:6">Fuente colorida</option>
-        <option value="fw:7">Fuegos artificiales</option>
-        <option value="fw:8">Banda (diagonal)</option>
+        <option value="fw:1">Rainbow gradient</option>
+        <option value="fw:2">Breathing</option>
+        <option value="fw:3">Wave</option>
+        <option value="fw:4">Up-down wave</option>
+        <option value="fw:5">Windmill</option>
+        <option value="fw:6">Colorful fountain</option>
+        <option value="fw:7">Fireworks</option>
+        <option value="fw:8">Band (diagonal)</option>
         <option value="fw:9">Pixel (matrix)</option>
-        <option value="fw:10">Al toque (reactivo)</option>
+        <option value="fw:10">On touch (reactive)</option>
         <option value="fw:11">Halo</option>
-        <option value="fw:12">Torrente</option>
-        <option value="fw:13">Grilla</option>
+        <option value="fw:12">Torrent</option>
+        <option value="fw:13">Grid</option>
         <option value="fw:14">Ripple</option>
-        <option value="fw:15">Juego (WASD)</option>
+        <option value="fw:15">Game (WASD)</option>
       </optgroup>
-      <optgroup label="Software (animadas por el plugin)">
-        <option value="sw:1">Arcoíris suave</option>
-        <option value="sw:2">Bandera Argentina</option>
-        <option value="sw:13">Bandera banda diagonal (celeste/blanco)</option>
-        <option value="sw:3">Latido</option>
-        <option value="sw:4">Fuego</option>
-        <option value="sw:5">Sirena policial</option>
-        <option value="sw:6">Océano</option>
-        <option value="sw:7">Estroboscópico</option>
-        <option value="sw:8">Tormenta eléctrica</option>
-        <option value="sw:9">Fiesta disco</option>
-        <option value="sw:10">Amanecer / atardecer</option>
-        <option value="sw:11">Neón cyberpunk</option>
+      <optgroup label="Software (animated by the plugin)">
+        <option value="sw:1">Soft rainbow</option>
+        <option value="sw:2">Argentine flag</option>
+        <option value="sw:13">Flag diagonal band (light blue/white)</option>
+        <option value="sw:3">Heartbeat</option>
+        <option value="sw:4">Fire</option>
+        <option value="sw:5">Police siren</option>
+        <option value="sw:6">Ocean</option>
+        <option value="sw:7">Strobe</option>
+        <option value="sw:8">Electric storm</option>
+        <option value="sw:9">Disco party</option>
+        <option value="sw:10">Sunrise / sunset</option>
+        <option value="sw:11">Neon cyberpunk</option>
         <option value="sw:12">Miami</option>
       </optgroup>
     </select>
   </div>
 
-  <!-- Color para efectos de FIRMWARE (fw:* y ciclar) -->
+  <!-- Color for FIRMWARE effects (fw:* and cycle) -->
   <div class="row fwrow">
     <label>Color</label>
     <select id="colormode">
       <option value="rainbow">Multicolor (rainbow)</option>
-      <option value="custom">Color propio</option>
+      <option value="custom">Custom color</option>
     </select>
   </div>
   <div class="row fwrow" id="fxrow" style="display:none">
-    <label>Efecto</label>
+    <label>Effect</label>
     <input type="color" id="fxcolor" value="#ff0000" />
   </div>
 
-  <!-- Config del modo CUSTOM (efecto + 2 colores alternando) -->
+  <!-- Config for CUSTOM mode (effect + 2 alternating colors) -->
   <div class="row customrow" style="display:none">
-    <label>Efecto</label>
+    <label>Effect</label>
     <select id="customfx">
-      <option value="1">Gradiente</option>
-      <option value="2">Respiración</option>
-      <option value="3">Onda</option>
-      <option value="4">Onda arriba-abajo</option>
-      <option value="5">Molino</option>
-      <option value="6">Fuente colorida</option>
-      <option value="7">Fuegos artificiales</option>
-      <option value="8" selected>Banda (diagonal)</option>
+      <option value="1">Gradient</option>
+      <option value="2">Breathing</option>
+      <option value="3">Wave</option>
+      <option value="4">Up-down wave</option>
+      <option value="5">Windmill</option>
+      <option value="6">Colorful fountain</option>
+      <option value="7">Fireworks</option>
+      <option value="8" selected>Band (diagonal)</option>
       <option value="9">Pixel (matrix)</option>
-      <option value="10">Al toque (reactivo)</option>
+      <option value="10">On touch (reactive)</option>
       <option value="11">Halo</option>
-      <option value="12">Torrente</option>
-      <option value="13">Grilla</option>
+      <option value="12">Torrent</option>
+      <option value="13">Grid</option>
       <option value="14">Ripple</option>
-      <option value="15">Juego (WASD)</option>
+      <option value="15">Game (WASD)</option>
     </select>
   </div>
   <div class="row customrow" style="display:none">
     <label>Color A</label>
     <input type="color" id="custa" value="#75aadb" />
-    <small>alterna con B cada 1.5 s</small>
+    <small>alternates with B every 1.5 s</small>
   </div>
   <div class="row customrow" style="display:none">
     <label>Color B</label>
     <input type="color" id="custb" value="#ffffff" />
   </div>
 
-  <small>"⟳ Ciclar": cada pulsación pasa a la siguiente animación (girar el knob también).
-  "🎨 Custom": el efecto elegido con el color alternando entre A y B. Nota: este teclado
-  tiene UNA capa de color global — no existe un color de fondo/letras separado (limitación
-  del firmware, verificada en hardware). Las animaciones software traen su propio color.</small>
+  <small>"⟳ Cycle": each press moves to the next animation (turning the knob also works).
+  "🎨 Custom": the chosen effect with the color alternating between A and B. Note: this keyboard
+  has ONE global color layer — there's no separate background/letters color (a firmware
+  limitation, verified on hardware). Software animations bring their own color.</small>
 
   <script>
     let ws, ctx, settings = {};
