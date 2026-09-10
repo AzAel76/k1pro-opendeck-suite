@@ -1,161 +1,161 @@
 # opendeck-tradingview
 
-Plugin de [OpenDeck](https://github.com/nekename/OpenDeck) que asigna **54 atajos oficiales
-de teclado de [TradingView](https://www.tradingview.com/)** a botones, cada uno con su
-ícono: herramientas de dibujo (Trend Line, Fibonacci, Rectángulo...), controles del gráfico
-(zoom, deshacer, capturas), Trading (comprar/vender, DOM), Alertas y Watchlist/Analizador.
+[OpenDeck](https://github.com/nekename/OpenDeck) plugin that maps **54 official keyboard
+shortcuts from [TradingView](https://www.tradingview.com/)** to buttons, each with its own
+icon: drawing tools (Trend Line, Fibonacci, Rectangle...), chart controls
+(zoom, undo, screenshots), Trading (buy/sell, DOM), Alerts and Watchlist/Screener.
 
-**Genérico**: no depende del protocolo del K1 Pro ni de ningún hardware específico. Funciona
-con cualquier dispositivo soportado por OpenDeck.
+**Generic**: doesn't depend on the K1 Pro protocol or any specific hardware. Works
+with any device supported by OpenDeck.
 
-## Por qué solo estos 54 y no "todos los atajos"
+## Why only these 54 and not "all the shortcuts"
 
-TradingView **no permite asignar atajos de teclado personalizados** — solo se pueden
-automatizar los que ya vienen fijos de fábrica. Este plugin cubre los de las secciones
-Gráfico, Indicadores y dibujos, Trading, Alertas y Watchlist/Analizador de la
-[página oficial de atajos](https://es.tradingview.com/support/shortcuts/), excluyendo:
+TradingView **doesn't allow assigning custom keyboard shortcuts** — only the ones that
+already come fixed from the factory can be automated. This plugin covers the ones from the
+Chart, Drawing tools and indicators, Trading, Alerts and Watchlist/Screener sections of the
+[official shortcuts page](https://www.tradingview.com/support/shortcuts/), excluding:
 
-- **Alternativas por mouse** (clic, doble clic, arrastre, rueda) — no automatizables por
-  teclado.
-- **Un solo modificador suelto** (ej. "Mayús" solo) — son gestos de mouse+modificador, no
-  atajos de teclado reales.
-- **Acciones sin combo fijo** (ej. "Cambiar símbolo" = cualquier tecla con letra) — no hay
-  una tecla única que asignar.
-- Quedan afuera **Editor Pine Script®** (atajos de edición de código, ~50) y
-  **Aplicación Desktop** (pestañas/zoom de la app Electron, genérico no específico de
-  trading) — no se armaron acciones para esas dos secciones.
-- Algunas acciones de secciones distintas comparten el mismo combo físico según qué panel
-  esté enfocado en TradingView (ej. "Añadir alerta" aparece en Gráfico y en Alertas con el
-  mismo `Alt+A`) — están dedupeadas a una sola acción, porque mandan exactamente la misma
-  tecla.
+- **Mouse alternatives** (click, double-click, drag, wheel) — not automatable via
+  keyboard.
+- **A single standalone modifier** (e.g. "Shift" alone) — these are mouse+modifier gestures, not
+  real keyboard shortcuts.
+- **Actions without a fixed combo** (e.g. "Change symbol" = any letter key) — there's no
+  single key to assign.
+- **Pine Script® Editor** (code-editing shortcuts, ~50) and
+  **Desktop Application** (tabs/zoom of the Electron app, generic and not trading-specific)
+  are left out — no actions were built for those two sections.
+- Some actions from different sections share the same physical combo depending on which panel
+  is focused in TradingView (e.g. "Add alert" appears in both Chart and Alerts with the
+  same `Alt+A`) — these are deduped into a single action, because they send exactly the same
+  key.
 
-**Texto** (la herramienta de dibujo) tampoco está incluida: no tiene atajo de fábrica y
-TradingView no deja asignarle uno personalizado, así que no hay nada que automatizar.
+**Text** (the drawing tool) isn't included either: it has no factory shortcut and
+TradingView doesn't let you assign it a custom one, so there's nothing to automate.
 
-## Acciones incluidas
+## Included actions
 
-### Indicadores y dibujos (7) — con ícono oficial de la barra de herramientas
+### Drawing tools and indicators (7) — with the official toolbar icon
 
-| Acción | Atajo |
+| Action | Shortcut |
 |---|---|
-| Línea de tendencia | `Alt+T` |
-| Línea horizontal | `Alt+H` |
-| Rayo horizontal | `Alt+J` |
-| Línea vertical | `Alt+V` |
-| Cruce de líneas | `Alt+C` |
-| Retroceso de Fibonacci | `Alt+F` |
-| Rectángulo | `Shift+Alt+R` |
+| Trend line | `Alt+T` |
+| Horizontal line | `Alt+H` |
+| Horizontal ray | `Alt+J` |
+| Vertical line | `Alt+V` |
+| Cross line | `Alt+C` |
+| Fibonacci retracement | `Alt+F` |
+| Rectangle | `Shift+Alt+R` |
 
-### Gráfico (32)
+### Chart (32)
 
-| Acción | Atajo |
+| Action | Shortcut |
 |---|---|
-| Búsqueda rápida | `Ctrl+K` |
-| Abrir indicadores | `/` |
-| Abrir ventana de datos | `Alt+D` |
-| Guardar diseño de gráfico | `Ctrl+S` |
-| Cambiar entre sesiones | `Alt+Shift+E` |
-| Mover gráfico 1 barra a la izquierda | `Izquierda` |
-| Mover gráfico 1 barra a la derecha | `Derecha` |
-| Aumentar | `Ctrl+Arriba` |
-| Alejar | `Ctrl+Abajo` |
-| Reproducir reproducción/pausa | `Shift+Abajo` |
-| Reproducir avance | `Shift+Derecha` |
-| Mover más a la izquierda | `Ctrl+Izquierda` |
-| Mover más a la derecha | `Ctrl+Derecha` |
-| Mover el gráfico a la primera barra | `Alt+Shift+Izquierda` |
-| Mover el gráfico a la última barra | `Alt+Shift+Derecha` |
-| Deshacer | `Ctrl+Z` |
-| Repetir | `Ctrl+Y` |
-| Cambiar entre gráficos en diseños de gráficos múltiples | `Tab` |
-| Alternar maximización del gráfico | `Alt+Enter` |
-| Añadir alerta | `Alt+A` |
-| Ir a la fecha | `Alt+G` |
-| Añadir nota de texto para el símbolo | `Alt+N` |
-| Guardar la imagen del gráfico | `Alt+Ctrl+S` |
-| Copiar la imagen del gráfico | `Shift+Ctrl+S` |
-| Copiar el enlace a la imagen del gráfico | `Alt+S` |
-| Restablecer visualización del gráfico | `Alt+R` |
-| Escala de serie invertida | `Alt+I` |
-| Habilitar/deshabilitar la escala de la serie logarítmica | `Alt+L` |
-| Habilitar/deshabilitar la escala de series porcentuales | `Alt+P` |
-| Añadir símbolo a la lista de seguimiento activa | `Alt+W` |
-| Añadir símbolo a lista de seguimiento… | `Ctrl+Alt+W` |
-| Modo pantalla completa | `Shift+F` |
+| Quick search | `Ctrl+K` |
+| Open indicators | `/` |
+| Open data window | `Alt+D` |
+| Save chart layout | `Ctrl+S` |
+| Switch between sessions | `Alt+Shift+E` |
+| Move chart 1 bar to the left | `Left` |
+| Move chart 1 bar to the right | `Right` |
+| Zoom in | `Ctrl+Up` |
+| Zoom out | `Ctrl+Down` |
+| Play replay/pause | `Shift+Down` |
+| Play forward | `Shift+Right` |
+| Move further left | `Ctrl+Left` |
+| Move further right | `Ctrl+Right` |
+| Move chart to the first bar | `Alt+Shift+Left` |
+| Move chart to the last bar | `Alt+Shift+Right` |
+| Undo | `Ctrl+Z` |
+| Redo | `Ctrl+Y` |
+| Switch between charts in multi-chart layouts | `Tab` |
+| Toggle chart maximization | `Alt+Enter` |
+| Add alert | `Alt+A` |
+| Go to date | `Alt+G` |
+| Add text note for the symbol | `Alt+N` |
+| Save chart image | `Alt+Ctrl+S` |
+| Copy chart image | `Shift+Ctrl+S` |
+| Copy link to the chart image | `Alt+S` |
+| Reset chart view | `Alt+R` |
+| Invert scale | `Alt+I` |
+| Enable/disable logarithmic scale | `Alt+L` |
+| Enable/disable percentage scale | `Alt+P` |
+| Add symbol to active watchlist | `Alt+W` |
+| Add symbol to watchlist… | `Ctrl+Alt+W` |
+| Fullscreen mode | `Shift+F` |
 
 ### Trading (6)
 
-| Acción | Atajo |
+| Action | Shortcut |
 |---|---|
-| Abrir/cerrar el ticket de órdenes | `Shift+T` |
-| Cursar orden de compra | `Shift+B` |
-| Cursar orden de venta | `Shift+S` |
-| Cursar orden limitada de compra | `Shift+Alt+B` |
-| Cursar orden limitada de venta | `Shift+Alt+S` |
-| Abrir/cerrar DOM | `Shift+D` |
+| Open/close the order ticket | `Shift+T` |
+| Place buy order | `Shift+B` |
+| Place sell order | `Shift+S` |
+| Place limit buy order | `Shift+Alt+B` |
+| Place limit sell order | `Shift+Alt+S` |
+| Open/close DOM | `Shift+D` |
 
-### Alertas (5)
+### Alerts (5)
 
-| Acción | Atajo |
+| Action | Shortcut |
 |---|---|
-| Guardar cambios en el cuadro de diálogo Editar alerta | `Ctrl+Enter` |
-| Alerta/evento anterior | `Arriba` |
-| Seleccionar todas las alertas/eventos | `Ctrl+A` |
-| Seleccionar alerta/evento anterior | `Shift+Arriba` |
-| Eliminar alerta sin confirmación | `Shift+Retroceso` |
+| Save changes in the Edit alert dialog | `Ctrl+Enter` |
+| Previous alert/event | `Up` |
+| Select all alerts/events | `Ctrl+A` |
+| Select previous alert/event | `Shift+Up` |
+| Delete alert without confirmation | `Shift+Backspace` |
 
 ### Watchlist (1)
 
-| Acción | Atajo |
+| Action | Shortcut |
 |---|---|
-| Cambiar la lista de seguimiento | `Shift+W` |
+| Switch watchlist | `Shift+W` |
 
-### Analizador (3)
+### Screener (3)
 
-| Acción | Atajo |
+| Action | Shortcut |
 |---|---|
-| Crear un nuevo análisis | `Shift+N` |
-| Añadir nueva columna | `Shift+C` |
-| Maximizar analizador | `Shift+M` |
+| Create a new screener | `Shift+N` |
+| Add new column | `Shift+C` |
+| Maximize screener | `Shift+M` |
 
-## Cómo se obtuvieron los íconos
+## How the icons were obtained
 
-Ninguno de estos íconos está empaquetado en la app de escritorio de TradingView (se
-confirmó con `dpkg -L tradingview`: el chart se renderiza en vivo desde la web, no hay
-assets de herramientas en el paquete local). Se extrajeron **en vivo desde el DOM real**:
+None of these icons are bundled in the TradingView desktop app (confirmed with
+`dpkg -L tradingview`: the chart is rendered live from the web, there are no
+tool assets in the local package). They were extracted **live from the actual DOM**:
 
-1. Se lanzó la app de escritorio con `--remote-debugging-port` (Chrome DevTools Protocol).
-2. Vía WebSocket + `Runtime.evaluate` se leyó el DOM real de la barra de herramientas del
-   chart (para las 7 de dibujo) y de la página oficial de atajos (para el resto, que trae su
-   propio set de íconos por atajo, `class="icon-Hn8odmOy"`).
-   Se extrajo el `outerHTML` del `<svg>` de cada ítem.
-3. Cada SVG se recoloreó a blanco (`currentColor` → `#FFFFFF`), se rasterizó con `inkscape`
-   y se compuso sobre el mismo fondo oscuro (`#1e1e23`) que usan los demás plugins de esta
+1. The desktop app was launched with `--remote-debugging-port` (Chrome DevTools Protocol).
+2. Via WebSocket + `Runtime.evaluate`, the real DOM of the chart toolbar was read
+   (for the 7 drawing tools) and of the official shortcuts page (for the rest, which has its
+   own icon set per shortcut, `class="icon-Hn8odmOy"`).
+   The `outerHTML` of each item's `<svg>` was extracted.
+3. Each SVG was recolored to white (`currentColor` → `#FFFFFF`), rasterized with `inkscape`
+   and composited over the same dark background (`#1e1e23`) used by the other plugins in this
    suite.
-4. Las acciones que no tienen ícono propio en ningún lado de TradingView (34 de las 54)
-   llevan un ícono generado con el texto del atajo, mismo estilo que
+4. Actions that don't have their own icon anywhere in TradingView (34 of the 54)
+   carry an icon generated from the shortcut text, same style as
    [`opendeck-key-macro`](../opendeck-key-macro).
 
-Los íconos son ilustraciones de **TradingView, Inc.**, usadas acá únicamente para
-identificar visualmente cada atajo dentro de este plugin de interoperabilidad — sin
-afiliación con TradingView. "TradingView" es marca de TradingView, Inc.
+The icons are illustrations by **TradingView, Inc.**, used here solely to
+visually identify each shortcut within this interoperability plugin — with no
+affiliation with TradingView. "TradingView" is a trademark of TradingView, Inc.
 
-## Requisitos
+## Requirements
 
-- `ydotool` instalado y `ydotoold` corriendo (inyección de teclado a nivel kernel vía
-  `/dev/uinput`, funciona igual en X11 y Wayland). Mismo requisito que
-  [`opendeck-key-macro`](../opendeck-key-macro) — ver su README para el setup completo del
-  daemon como servicio systemd de usuario.
+- `ydotool` installed and `ydotoold` running (kernel-level keyboard injection via
+  `/dev/uinput`, works the same on X11 and Wayland). Same requirement as
+  [`opendeck-key-macro`](../opendeck-key-macro) — see its README for the full setup of
+  the daemon as a user systemd service.
 
-## Compilar
+## Build
 
 ```bash
 just package
 ```
 
-Genera `build/com.community.opendeck-tradingview.sdPlugin/` y el `.zip` instalable.
+Generates `build/com.community.opendeck-tradingview.sdPlugin/` and the installable `.zip`.
 
-## Instalar
+## Install
 
-En OpenDeck: **Plugins → Install from file**, elegí el `.zip`. Después, arrastrá las
-acciones que quieras usar del listado del plugin "TradingView" a las teclas que prefieras.
+In OpenDeck: **Plugins → Install from file**, choose the `.zip`. Then drag the
+actions you want to use from the "TradingView" plugin list onto the keys you prefer.

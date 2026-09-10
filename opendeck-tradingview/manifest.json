@@ -1,6 +1,6 @@
 {
   "Name": "TradingView",
-  "Description": "Atajos de TradingView (Gráfico, Indicadores y dibujos, Trading, Alertas, Watchlist/Analizador): cada tecla envía el atajo oficial de teclado (vía ydotool). Solo incluye combos fijos confirmados en tradingview.com/support/shortcuts — TradingView no permite asignar atajos personalizados.",
+  "Description": "TradingView shortcuts (Chart, Drawing tools and indicators, Trading, Alerts, Watchlist/Screener): each key sends the official keyboard shortcut (via ydotool). Only includes fixed combos confirmed at tradingview.com/support/shortcuts — TradingView doesn't allow assigning custom shortcuts.",
   "Author": "community",
   "Version": "1.1.0",
   "PluginUUID": "com.community.opendeck-tradingview",
@@ -24,10 +24,10 @@
   ],
   "Actions": [
     {
-      "Name": "Línea de tendencia",
+      "Name": "Trend line",
       "UUID": "com.community.opendeck-tradingview.trendline",
       "Icon": "assets/icon_trendline",
-      "Tooltip": "Envía Alt+T (atajo oficial de la herramienta Línea de tendencia)",
+      "Tooltip": "Sends Alt+T (official shortcut for the Trend line tool)",
       "Controllers": [
         "Keypad"
       ],
@@ -38,10 +38,10 @@
       ]
     },
     {
-      "Name": "Línea horizontal",
+      "Name": "Horizontal line",
       "UUID": "com.community.opendeck-tradingview.horizontal",
       "Icon": "assets/icon_horizontal",
-      "Tooltip": "Envía Alt+H (atajo oficial de la herramienta Línea horizontal)",
+      "Tooltip": "Sends Alt+H (official shortcut for the Horizontal line tool)",
       "Controllers": [
         "Keypad"
       ],
@@ -52,10 +52,10 @@
       ]
     },
     {
-      "Name": "Rayo horizontal",
+      "Name": "Horizontal ray",
       "UUID": "com.community.opendeck-tradingview.horizontalray",
       "Icon": "assets/icon_horizontalray",
-      "Tooltip": "Envía Alt+J (atajo oficial de la herramienta Rayo horizontal)",
+      "Tooltip": "Sends Alt+J (official shortcut for the Horizontal ray tool)",
       "Controllers": [
         "Keypad"
       ],
@@ -66,10 +66,10 @@
       ]
     },
     {
-      "Name": "Línea vertical",
+      "Name": "Vertical line",
       "UUID": "com.community.opendeck-tradingview.vertical",
       "Icon": "assets/icon_vertical",
-      "Tooltip": "Envía Alt+V (atajo oficial de la herramienta Línea vertical)",
+      "Tooltip": "Sends Alt+V (official shortcut for the Vertical line tool)",
       "Controllers": [
         "Keypad"
       ],
@@ -80,10 +80,10 @@
       ]
     },
     {
-      "Name": "Cruce de líneas",
+      "Name": "Cross line",
       "UUID": "com.community.opendeck-tradingview.cross",
       "Icon": "assets/icon_cross",
-      "Tooltip": "Envía Alt+C (atajo oficial de la herramienta Cruce de líneas)",
+      "Tooltip": "Sends Alt+C (official shortcut for the Cross line tool)",
       "Controllers": [
         "Keypad"
       ],
@@ -94,10 +94,10 @@
       ]
     },
     {
-      "Name": "Retroceso de Fibonacci",
+      "Name": "Fibonacci retracement",
       "UUID": "com.community.opendeck-tradingview.fib",
       "Icon": "assets/icon_fib",
-      "Tooltip": "Envía Alt+F (atajo oficial de la herramienta Retroceso de Fibonacci)",
+      "Tooltip": "Sends Alt+F (official shortcut for the Fibonacci retracement tool)",
       "Controllers": [
         "Keypad"
       ],
@@ -108,10 +108,10 @@
       ]
     },
     {
-      "Name": "Rectángulo",
+      "Name": "Rectangle",
       "UUID": "com.community.opendeck-tradingview.rectangle",
       "Icon": "assets/icon_rectangle",
-      "Tooltip": "Envía Shift+Alt+R (atajo oficial de la herramienta Rectángulo)",
+      "Tooltip": "Sends Shift+Alt+R (official shortcut for the Rectangle tool)",
       "Controllers": [
         "Keypad"
       ],
@@ -122,10 +122,10 @@
       ]
     },
     {
-      "Name": "Búsqueda rápida",
+      "Name": "Quick search",
       "UUID": "com.community.opendeck-tradingview.busqueda_rapida",
       "Icon": "assets/icon2_busqueda_rapida",
-      "Tooltip": "Envía ctrl+k",
+      "Tooltip": "Sends ctrl+k",
       "Controllers": [
         "Keypad"
       ],
@@ -136,10 +136,10 @@
       ]
     },
     {
-      "Name": "Abrir indicadores",
+      "Name": "Open indicators",
       "UUID": "com.community.opendeck-tradingview.abrir_indicadores",
       "Icon": "assets/icon2_abrir_indicadores",
-      "Tooltip": "Envía /",
+      "Tooltip": "Sends /",
       "Controllers": [
         "Keypad"
       ],
@@ -150,10 +150,10 @@
       ]
     },
     {
-      "Name": "Abrir ventana de datos",
+      "Name": "Open data window",
       "UUID": "com.community.opendeck-tradingview.abrir_ventana_de_datos",
       "Icon": "assets/icon2_abrir_ventana_de_datos",
-      "Tooltip": "Envía alt+d",
+      "Tooltip": "Sends alt+d",
       "Controllers": [
         "Keypad"
       ],
@@ -164,10 +164,10 @@
       ]
     },
     {
-      "Name": "Guardar diseño de gráfico",
+      "Name": "Save chart layout",
       "UUID": "com.community.opendeck-tradingview.guardar_diseno_de_grafico",
       "Icon": "assets/icon2_guardar_diseno_de_grafico",
-      "Tooltip": "Envía ctrl+s",
+      "Tooltip": "Sends ctrl+s",
       "Controllers": [
         "Keypad"
       ],
@@ -178,10 +178,10 @@
       ]
     },
     {
-      "Name": "Cambiar entre sesiones",
+      "Name": "Switch between sessions",
       "UUID": "com.community.opendeck-tradingview.cambiar_entre_sesiones",
       "Icon": "assets/icon2_cambiar_entre_sesiones",
-      "Tooltip": "Envía alt+shift+e",
+      "Tooltip": "Sends alt+shift+e",
       "Controllers": [
         "Keypad"
       ],
@@ -192,10 +192,10 @@
       ]
     },
     {
-      "Name": "Mover gráfico 1 barra a la izquierda",
+      "Name": "Move chart 1 bar to the left",
       "UUID": "com.community.opendeck-tradingview.mover_grafico_1_barra_a_la_izquierda",
       "Icon": "assets/icon2_mover_grafico_1_barra_a_la_izquierda",
-      "Tooltip": "Envía Left",
+      "Tooltip": "Sends Left",
       "Controllers": [
         "Keypad"
       ],
@@ -206,10 +206,10 @@
       ]
     },
     {
-      "Name": "Mover gráfico 1 barra a la derecha",
+      "Name": "Move chart 1 bar to the right",
       "UUID": "com.community.opendeck-tradingview.mover_grafico_1_barra_a_la_derecha",
       "Icon": "assets/icon2_mover_grafico_1_barra_a_la_derecha",
-      "Tooltip": "Envía Right",
+      "Tooltip": "Sends Right",
       "Controllers": [
         "Keypad"
       ],
@@ -220,10 +220,10 @@
       ]
     },
     {
-      "Name": "Aumentar",
+      "Name": "Zoom in",
       "UUID": "com.community.opendeck-tradingview.aumentar",
       "Icon": "assets/icon2_aumentar",
-      "Tooltip": "Envía ctrl+Up",
+      "Tooltip": "Sends ctrl+Up",
       "Controllers": [
         "Keypad"
       ],
@@ -234,10 +234,10 @@
       ]
     },
     {
-      "Name": "Alejar",
+      "Name": "Zoom out",
       "UUID": "com.community.opendeck-tradingview.alejar",
       "Icon": "assets/icon2_alejar",
-      "Tooltip": "Envía ctrl+Down",
+      "Tooltip": "Sends ctrl+Down",
       "Controllers": [
         "Keypad"
       ],
@@ -248,10 +248,10 @@
       ]
     },
     {
-      "Name": "Reproducir reproducción/pausa",
+      "Name": "Play replay/pause",
       "UUID": "com.community.opendeck-tradingview.reproducir_reproduccion_pausa",
       "Icon": "assets/icon2_reproducir_reproduccion_pausa",
-      "Tooltip": "Envía shift+Down",
+      "Tooltip": "Sends shift+Down",
       "Controllers": [
         "Keypad"
       ],
@@ -262,10 +262,10 @@
       ]
     },
     {
-      "Name": "Reproducir avance",
+      "Name": "Play forward",
       "UUID": "com.community.opendeck-tradingview.reproducir_avance",
       "Icon": "assets/icon2_reproducir_avance",
-      "Tooltip": "Envía shift+Right",
+      "Tooltip": "Sends shift+Right",
       "Controllers": [
         "Keypad"
       ],
@@ -276,10 +276,10 @@
       ]
     },
     {
-      "Name": "Mover más a la izquierda",
+      "Name": "Move further left",
       "UUID": "com.community.opendeck-tradingview.mover_mas_a_la_izquierda",
       "Icon": "assets/icon2_mover_mas_a_la_izquierda",
-      "Tooltip": "Envía ctrl+Left",
+      "Tooltip": "Sends ctrl+Left",
       "Controllers": [
         "Keypad"
       ],
@@ -290,10 +290,10 @@
       ]
     },
     {
-      "Name": "Mover más a la derecha",
+      "Name": "Move further right",
       "UUID": "com.community.opendeck-tradingview.mover_mas_a_la_derecha",
       "Icon": "assets/icon2_mover_mas_a_la_derecha",
-      "Tooltip": "Envía ctrl+Right",
+      "Tooltip": "Sends ctrl+Right",
       "Controllers": [
         "Keypad"
       ],
@@ -304,10 +304,10 @@
       ]
     },
     {
-      "Name": "Mover el gráfico a la primera barra",
+      "Name": "Move chart to the first bar",
       "UUID": "com.community.opendeck-tradingview.mover_el_grafico_a_la_primera_barra",
       "Icon": "assets/icon2_mover_el_grafico_a_la_primera_barra",
-      "Tooltip": "Envía alt+shift+Left",
+      "Tooltip": "Sends alt+shift+Left",
       "Controllers": [
         "Keypad"
       ],
@@ -318,10 +318,10 @@
       ]
     },
     {
-      "Name": "Mover el gráfico a la última barra",
+      "Name": "Move chart to the last bar",
       "UUID": "com.community.opendeck-tradingview.mover_el_grafico_a_la_ultima_barra",
       "Icon": "assets/icon2_mover_el_grafico_a_la_ultima_barra",
-      "Tooltip": "Envía alt+shift+Right",
+      "Tooltip": "Sends alt+shift+Right",
       "Controllers": [
         "Keypad"
       ],
@@ -332,10 +332,10 @@
       ]
     },
     {
-      "Name": "Deshacer",
+      "Name": "Undo",
       "UUID": "com.community.opendeck-tradingview.deshacer",
       "Icon": "assets/icon2_deshacer",
-      "Tooltip": "Envía ctrl+z",
+      "Tooltip": "Sends ctrl+z",
       "Controllers": [
         "Keypad"
       ],
@@ -346,10 +346,10 @@
       ]
     },
     {
-      "Name": "Repetir",
+      "Name": "Redo",
       "UUID": "com.community.opendeck-tradingview.repetir",
       "Icon": "assets/icon2_repetir",
-      "Tooltip": "Envía ctrl+y",
+      "Tooltip": "Sends ctrl+y",
       "Controllers": [
         "Keypad"
       ],
@@ -360,10 +360,10 @@
       ]
     },
     {
-      "Name": "Cambiar entre gráficos en diseños de gráficos múltiples",
+      "Name": "Switch between charts in multi-chart layouts",
       "UUID": "com.community.opendeck-tradingview.cambiar_entre_graficos_en_disenos_de_gra",
       "Icon": "assets/icon2_cambiar_entre_graficos_en_disenos_de_gra",
-      "Tooltip": "Envía Tab",
+      "Tooltip": "Sends Tab",
       "Controllers": [
         "Keypad"
       ],
@@ -374,10 +374,10 @@
       ]
     },
     {
-      "Name": "Alternar maximización del gráfico",
+      "Name": "Toggle chart maximization",
       "UUID": "com.community.opendeck-tradingview.alternar_maximizacion_del_grafico",
       "Icon": "assets/icon2_alternar_maximizacion_del_grafico",
-      "Tooltip": "Envía alt+Return",
+      "Tooltip": "Sends alt+Return",
       "Controllers": [
         "Keypad"
       ],
@@ -388,10 +388,10 @@
       ]
     },
     {
-      "Name": "Añadir alerta",
+      "Name": "Add alert",
       "UUID": "com.community.opendeck-tradingview.anadir_alerta",
       "Icon": "assets/icon2_anadir_alerta",
-      "Tooltip": "Envía alt+a",
+      "Tooltip": "Sends alt+a",
       "Controllers": [
         "Keypad"
       ],
@@ -402,10 +402,10 @@
       ]
     },
     {
-      "Name": "Ir a la fecha",
+      "Name": "Go to date",
       "UUID": "com.community.opendeck-tradingview.ir_a_la_fecha",
       "Icon": "assets/icon2_ir_a_la_fecha",
-      "Tooltip": "Envía alt+g",
+      "Tooltip": "Sends alt+g",
       "Controllers": [
         "Keypad"
       ],
@@ -416,10 +416,10 @@
       ]
     },
     {
-      "Name": "Añadir nota de texto para el símbolo",
+      "Name": "Add text note for the symbol",
       "UUID": "com.community.opendeck-tradingview.anadir_nota_de_texto_para_el_simbolo",
       "Icon": "assets/icon2_anadir_nota_de_texto_para_el_simbolo",
-      "Tooltip": "Envía alt+n",
+      "Tooltip": "Sends alt+n",
       "Controllers": [
         "Keypad"
       ],
@@ -430,10 +430,10 @@
       ]
     },
     {
-      "Name": "Guardar la imagen del gráfico",
+      "Name": "Save chart image",
       "UUID": "com.community.opendeck-tradingview.guardar_la_imagen_del_grafico",
       "Icon": "assets/icon2_guardar_la_imagen_del_grafico",
-      "Tooltip": "Envía alt+ctrl+s",
+      "Tooltip": "Sends alt+ctrl+s",
       "Controllers": [
         "Keypad"
       ],
@@ -444,10 +444,10 @@
       ]
     },
     {
-      "Name": "Copiar la imagen del gráfico",
+      "Name": "Copy chart image",
       "UUID": "com.community.opendeck-tradingview.copiar_la_imagen_del_grafico",
       "Icon": "assets/icon2_copiar_la_imagen_del_grafico",
-      "Tooltip": "Envía shift+ctrl+s",
+      "Tooltip": "Sends shift+ctrl+s",
       "Controllers": [
         "Keypad"
       ],
@@ -458,10 +458,10 @@
       ]
     },
     {
-      "Name": "Copiar el enlace a la imagen del gráfico",
+      "Name": "Copy link to the chart image",
       "UUID": "com.community.opendeck-tradingview.copiar_el_enlace_a_la_imagen_del_grafico",
       "Icon": "assets/icon2_copiar_el_enlace_a_la_imagen_del_grafico",
-      "Tooltip": "Envía alt+s",
+      "Tooltip": "Sends alt+s",
       "Controllers": [
         "Keypad"
       ],
@@ -472,10 +472,10 @@
       ]
     },
     {
-      "Name": "Restablecer visualización del gráfico",
+      "Name": "Reset chart view",
       "UUID": "com.community.opendeck-tradingview.restablecer_visualizacion_del_grafico",
       "Icon": "assets/icon2_restablecer_visualizacion_del_grafico",
-      "Tooltip": "Envía alt+r",
+      "Tooltip": "Sends alt+r",
       "Controllers": [
         "Keypad"
       ],
@@ -486,10 +486,10 @@
       ]
     },
     {
-      "Name": "Escala de serie invertida",
+      "Name": "Invert scale",
       "UUID": "com.community.opendeck-tradingview.escala_de_serie_invertida",
       "Icon": "assets/icon2_escala_de_serie_invertida",
-      "Tooltip": "Envía alt+i",
+      "Tooltip": "Sends alt+i",
       "Controllers": [
         "Keypad"
       ],
@@ -500,10 +500,10 @@
       ]
     },
     {
-      "Name": "Habilitar/deshabilitar la escala de la serie logarítmica",
+      "Name": "Enable/disable logarithmic scale",
       "UUID": "com.community.opendeck-tradingview.habilitar_deshabilitar_la_escala_de_la_s",
       "Icon": "assets/icon2_habilitar_deshabilitar_la_escala_de_la_s",
-      "Tooltip": "Envía alt+l",
+      "Tooltip": "Sends alt+l",
       "Controllers": [
         "Keypad"
       ],
@@ -514,10 +514,10 @@
       ]
     },
     {
-      "Name": "Habilitar/deshabilitar la escala de series porcentuales",
+      "Name": "Enable/disable percentage scale",
       "UUID": "com.community.opendeck-tradingview.habilitar_deshabilitar_la_escala_de_seri",
       "Icon": "assets/icon2_habilitar_deshabilitar_la_escala_de_seri",
-      "Tooltip": "Envía alt+p",
+      "Tooltip": "Sends alt+p",
       "Controllers": [
         "Keypad"
       ],
@@ -528,10 +528,10 @@
       ]
     },
     {
-      "Name": "Añadir símbolo a la lista de seguimiento activa",
+      "Name": "Add symbol to active watchlist",
       "UUID": "com.community.opendeck-tradingview.anadir_simbolo_a_la_lista_de_seguimiento",
       "Icon": "assets/icon2_anadir_simbolo_a_la_lista_de_seguimiento",
-      "Tooltip": "Envía alt+w",
+      "Tooltip": "Sends alt+w",
       "Controllers": [
         "Keypad"
       ],
@@ -542,10 +542,10 @@
       ]
     },
     {
-      "Name": "Añadir símbolo a lista de seguimiento…",
+      "Name": "Add symbol to watchlist…",
       "UUID": "com.community.opendeck-tradingview.anadir_simbolo_a_lista_de_seguimiento",
       "Icon": "assets/icon2_anadir_simbolo_a_lista_de_seguimiento",
-      "Tooltip": "Envía ctrl+alt+w",
+      "Tooltip": "Sends ctrl+alt+w",
       "Controllers": [
         "Keypad"
       ],
@@ -556,10 +556,10 @@
       ]
     },
     {
-      "Name": "Modo pantalla completa",
+      "Name": "Fullscreen mode",
       "UUID": "com.community.opendeck-tradingview.modo_pantalla_completa",
       "Icon": "assets/icon2_modo_pantalla_completa",
-      "Tooltip": "Envía shift+f",
+      "Tooltip": "Sends shift+f",
       "Controllers": [
         "Keypad"
       ],
@@ -570,10 +570,10 @@
       ]
     },
     {
-      "Name": "Abrir/cerrar el ticket de órdenes",
+      "Name": "Open/close the order ticket",
       "UUID": "com.community.opendeck-tradingview.abrir_cerrar_el_ticket_de_ordenes",
       "Icon": "assets/icon2_abrir_cerrar_el_ticket_de_ordenes",
-      "Tooltip": "Envía shift+t",
+      "Tooltip": "Sends shift+t",
       "Controllers": [
         "Keypad"
       ],
@@ -584,10 +584,10 @@
       ]
     },
     {
-      "Name": "Cursar orden de compra",
+      "Name": "Place buy order",
       "UUID": "com.community.opendeck-tradingview.cursar_orden_de_compra",
       "Icon": "assets/icon2_cursar_orden_de_compra",
-      "Tooltip": "Envía shift+b",
+      "Tooltip": "Sends shift+b",
       "Controllers": [
         "Keypad"
       ],
@@ -598,10 +598,10 @@
       ]
     },
     {
-      "Name": "Cursar orden de venta",
+      "Name": "Place sell order",
       "UUID": "com.community.opendeck-tradingview.cursar_orden_de_venta",
       "Icon": "assets/icon2_cursar_orden_de_venta",
-      "Tooltip": "Envía shift+s",
+      "Tooltip": "Sends shift+s",
       "Controllers": [
         "Keypad"
       ],
@@ -612,10 +612,10 @@
       ]
     },
     {
-      "Name": "Cursar orden limitada de compra",
+      "Name": "Place limit buy order",
       "UUID": "com.community.opendeck-tradingview.cursar_orden_limitada_de_compra",
       "Icon": "assets/icon2_cursar_orden_limitada_de_compra",
-      "Tooltip": "Envía shift+alt+b",
+      "Tooltip": "Sends shift+alt+b",
       "Controllers": [
         "Keypad"
       ],
@@ -626,10 +626,10 @@
       ]
     },
     {
-      "Name": "Cursar orden limitada de venta",
+      "Name": "Place limit sell order",
       "UUID": "com.community.opendeck-tradingview.cursar_orden_limitada_de_venta",
       "Icon": "assets/icon2_cursar_orden_limitada_de_venta",
-      "Tooltip": "Envía shift+alt+s",
+      "Tooltip": "Sends shift+alt+s",
       "Controllers": [
         "Keypad"
       ],
@@ -640,10 +640,10 @@
       ]
     },
     {
-      "Name": "Abrir/cerrar DOM",
+      "Name": "Open/close DOM",
       "UUID": "com.community.opendeck-tradingview.abrir_cerrar_dom",
       "Icon": "assets/icon2_abrir_cerrar_dom",
-      "Tooltip": "Envía shift+d",
+      "Tooltip": "Sends shift+d",
       "Controllers": [
         "Keypad"
       ],
@@ -654,10 +654,10 @@
       ]
     },
     {
-      "Name": "Guardar cambios en el cuadro de diálogo Editar alerta",
+      "Name": "Save changes in the Edit alert dialog",
       "UUID": "com.community.opendeck-tradingview.guardar_cambios_en_el_cuadro_de_dialogo_",
       "Icon": "assets/icon2_guardar_cambios_en_el_cuadro_de_dialogo_",
-      "Tooltip": "Envía ctrl+Return",
+      "Tooltip": "Sends ctrl+Return",
       "Controllers": [
         "Keypad"
       ],
@@ -668,10 +668,10 @@
       ]
     },
     {
-      "Name": "Alerta/evento anterior",
+      "Name": "Previous alert/event",
       "UUID": "com.community.opendeck-tradingview.alerta_evento_anterior",
       "Icon": "assets/icon2_alerta_evento_anterior",
-      "Tooltip": "Envía Up",
+      "Tooltip": "Sends Up",
       "Controllers": [
         "Keypad"
       ],
@@ -682,10 +682,10 @@
       ]
     },
     {
-      "Name": "Seleccionar todas las alertas/eventos",
+      "Name": "Select all alerts/events",
       "UUID": "com.community.opendeck-tradingview.seleccionar_todas_las_alertas_eventos",
       "Icon": "assets/icon2_seleccionar_todas_las_alertas_eventos",
-      "Tooltip": "Envía ctrl+a",
+      "Tooltip": "Sends ctrl+a",
       "Controllers": [
         "Keypad"
       ],
@@ -696,10 +696,10 @@
       ]
     },
     {
-      "Name": "Seleccionar alerta/evento anterior",
+      "Name": "Select previous alert/event",
       "UUID": "com.community.opendeck-tradingview.seleccionar_alerta_evento_anterior",
       "Icon": "assets/icon2_seleccionar_alerta_evento_anterior",
-      "Tooltip": "Envía shift+Up",
+      "Tooltip": "Sends shift+Up",
       "Controllers": [
         "Keypad"
       ],
@@ -710,10 +710,10 @@
       ]
     },
     {
-      "Name": "Eliminar alerta sin confirmación",
+      "Name": "Delete alert without confirmation",
       "UUID": "com.community.opendeck-tradingview.eliminar_alerta_sin_confirmacion",
       "Icon": "assets/icon2_eliminar_alerta_sin_confirmacion",
-      "Tooltip": "Envía shift+Backspace",
+      "Tooltip": "Sends shift+Backspace",
       "Controllers": [
         "Keypad"
       ],
@@ -724,10 +724,10 @@
       ]
     },
     {
-      "Name": "Cambiar la lista de seguimiento",
+      "Name": "Switch watchlist",
       "UUID": "com.community.opendeck-tradingview.cambiar_la_lista_de_seguimiento",
       "Icon": "assets/icon2_cambiar_la_lista_de_seguimiento",
-      "Tooltip": "Envía shift+w",
+      "Tooltip": "Sends shift+w",
       "Controllers": [
         "Keypad"
       ],
@@ -738,10 +738,10 @@
       ]
     },
     {
-      "Name": "Crear un nuevo análisis",
+      "Name": "Create a new screener",
       "UUID": "com.community.opendeck-tradingview.crear_un_nuevo_analisis",
       "Icon": "assets/icon2_crear_un_nuevo_analisis",
-      "Tooltip": "Envía shift+n",
+      "Tooltip": "Sends shift+n",
       "Controllers": [
         "Keypad"
       ],
@@ -752,10 +752,10 @@
       ]
     },
     {
-      "Name": "Añadir nueva columna",
+      "Name": "Add new column",
       "UUID": "com.community.opendeck-tradingview.anadir_nueva_columna",
       "Icon": "assets/icon2_anadir_nueva_columna",
-      "Tooltip": "Envía shift+c",
+      "Tooltip": "Sends shift+c",
       "Controllers": [
         "Keypad"
       ],
@@ -766,10 +766,10 @@
       ]
     },
     {
-      "Name": "Maximizar analizador",
+      "Name": "Maximize screener",
       "UUID": "com.community.opendeck-tradingview.maximizar_analizador",
       "Icon": "assets/icon2_maximizar_analizador",
-      "Tooltip": "Envía shift+m",
+      "Tooltip": "Sends shift+m",
       "Controllers": [
         "Keypad"
       ],

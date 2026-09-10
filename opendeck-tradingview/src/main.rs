@@ -4,17 +4,17 @@ use std::process::{Command, exit};
 #[cfg(not(target_os = "windows"))]
 use tokio::signal::unix::{SignalKind, signal};
 
-/// Atajos oficiales de fábrica de TradingView, confirmados leyendo completa
-/// https://www.tradingview.com/support/shortcuts/ (vía CDP, WebFetch no renderiza esa
-/// página). Solo se incluyen combos fijos reales — se excluyen alternativas por mouse
-/// (clic/arrastre/rueda) y gestos de un solo modificador, que no se pueden automatizar por
-/// teclado. TradingView no permite asignar atajos personalizados: esta lista es el límite
-/// real de lo que se puede automatizar. Algunas acciones de secciones distintas (Watchlist,
-/// Analizador, Alertas) comparten el mismo combo físico según qué panel esté enfocado en la
-/// app — se dedupean acá porque mandan exactamente la misma tecla.
+/// Official factory shortcuts from TradingView, confirmed by reading the full
+/// https://www.tradingview.com/support/shortcuts/ page (via CDP, since WebFetch doesn't render
+/// that page). Only real fixed combos are included — mouse alternatives (click/drag/wheel)
+/// and single-modifier gestures are excluded, since those can't be automated via keyboard.
+/// TradingView doesn't allow assigning custom shortcuts: this list is the real limit
+/// of what can be automated. Some actions from different sections (Watchlist,
+/// Screener, Alerts) share the same physical combo depending on which panel is focused in the
+/// app — they're deduped here because they send exactly the same key.
 fn shortcut_combo(action: &str) -> Option<&'static str> {
     match action {
-        // Indicadores y dibujos
+        // Drawing tools and indicators
         "trendline" => Some("alt+t"),
         "horizontal" => Some("alt+h"),
         "horizontalray" => Some("alt+j"),
@@ -22,7 +22,7 @@ fn shortcut_combo(action: &str) -> Option<&'static str> {
         "cross" => Some("alt+c"),
         "fib" => Some("alt+f"),
         "rectangle" => Some("shift+alt+r"),
-        // Gráfico
+        // Chart
         "busqueda_rapida" => Some("ctrl+k"),
         "abrir_indicadores" => Some("/"),
         "abrir_ventana_de_datos" => Some("alt+d"),
@@ -62,13 +62,13 @@ fn shortcut_combo(action: &str) -> Option<&'static str> {
         "cursar_orden_limitada_de_compra" => Some("shift+alt+b"),
         "cursar_orden_limitada_de_venta" => Some("shift+alt+s"),
         "abrir_cerrar_dom" => Some("shift+d"),
-        // Alertas
+        // Alerts
         "guardar_cambios_en_el_cuadro_de_dialogo_" => Some("ctrl+Return"),
         "alerta_evento_anterior" => Some("Up"),
         "seleccionar_todas_las_alertas_eventos" => Some("ctrl+a"),
         "seleccionar_alerta_evento_anterior" => Some("shift+Up"),
         "eliminar_alerta_sin_confirmacion" => Some("shift+Backspace"),
-        // Watchlist / Analizador
+        // Watchlist / Screener
         "cambiar_la_lista_de_seguimiento" => Some("shift+w"),
         "crear_un_nuevo_analisis" => Some("shift+n"),
         "anadir_nueva_columna" => Some("shift+c"),
@@ -77,10 +77,10 @@ fn shortcut_combo(action: &str) -> Option<&'static str> {
     }
 }
 
-/// Simula el atajo vía ydotool. Requiere ydotoold corriendo; si no está, solo lo logueamos.
+/// Simulates the shortcut via ydotool. Requires ydotoold running; if it's not, we just log it.
 async fn send_shortcut(combo: &str) {
     if let Err(e) = Command::new("ydotool").arg("key").arg(combo).spawn() {
-        log::warn!("No pude simular el atajo '{combo}': ¿está instalado ydotool? Error: {e}");
+        log::warn!("Couldn't simulate shortcut '{combo}': is ydotool installed? Error: {e}");
     }
 }
 
