@@ -57,6 +57,9 @@
             const fontSize = currentSettings.fontSize || 42;
             const bold = currentSettings.bold !== false; // default true
             const italic = currentSettings.italic === true; // default false
+            const iconStyle = currentSettings.iconStyle || "keycap";
+            const keycapColor = currentSettings.keycapColor || "#3a3a3a";
+            const backlit = currentSettings.backlit === true; // default false
 
             document.getElementById("combo").value = combo;
             document.getElementById("fontSize").value = fontSize;
@@ -64,6 +67,10 @@
             document.getElementById("bold").checked = bold;
             document.getElementById("italic").checked = italic;
             document.getElementById("currentIconName").textContent = currentSettings.iconName || "(plain black)";
+            document.getElementById("iconStyle").value = iconStyle;
+            document.getElementById("keycapColor").value = keycapColor;
+            document.getElementById("backlit").checked = backlit;
+            updateStyleVisibility(iconStyle);
 
             applyPreviewStyle();
             updatePreview(combo);
@@ -85,12 +92,71 @@
 
         function applyPreviewStyle() {
             const preview = document.getElementById("preview");
+            const previewBox = document.getElementById("previewBox");
             const fontSize = document.getElementById("fontSize").value;
             preview.style.fontWeight = document.getElementById("bold").checked ? "bold" : "normal";
             preview.style.fontStyle = document.getElementById("italic").checked ? "italic" : "normal";
             // 256px real canvas -> we scale the size to the (smaller) preview proportionally.
-            const previewBoxSize = preview.parentElement.clientWidth || 200;
+            const previewBoxSize = previewBox.clientWidth || 200;
             preview.style.fontSize = (fontSize * (previewBoxSize / 256)) + "px";
+
+            // Rough approximation of the rendered look -- the real renders (a rounded rect
+            // with a "sheen" band, or the isometric 3D box) happen in src/main.rs; this is
+            // just enough for the property inspector preview to feel right.
+            const style = document.getElementById("iconStyle").value;
+            const backlit = document.getElementById("backlit").checked;
+            // A soft blurred glow ring in the key's own color, bleeding outside the box --
+            // approximates render_keycap's/render_keycap_3d's blurred-and-added glow layer.
+            // Appended after each style's own shadow(s) below when backlit is checked.
+            const glow = backlit ? `, 0 0 22px 6px ${document.getElementById("keycapColor").value}` : "";
+            if (style === "keycap") {
+                previewBox.style.backgroundColor = document.getElementById("keycapColor").value;
+                previewBox.style.backgroundImage = "none";
+                previewBox.style.borderRadius = "22%";
+                previewBox.style.boxShadow = `inset 0 -8px 0 rgba(0,0,0,0.25), inset 0 8px 0 rgba(255,255,255,0.15)${glow}`;
+                previewBox.style.transform = "none";
+            } else if (style === "keycap3d") {
+                previewBox.style.backgroundColor = document.getElementById("keycapColor").value;
+                previewBox.style.backgroundImage = "none";
+                previewBox.style.borderRadius = "18%";
+                // The real render keeps the screen axis-aligned (no skew/rotation) and models
+                // a Stream Deck's actual recessed LCD: the screen sits pushed toward the
+                // top-right of the button frame, leaving a thick bezel at the near
+                // (bottom-left) side and almost none at the far (top-right) side. A hard,
+                // unblurred box-shadow offset toward bottom-left is a rough stand-in for that
+                // asymmetric bezel -- not a real match for the actual asymmetric margins.
+                previewBox.style.boxShadow = `-10px 10px 0 0 rgba(0,0,0,0.45), inset 0 8px 0 rgba(255,255,255,0.15)${glow}`;
+                previewBox.style.transform = "none";
+            } else {
+                previewBox.style.backgroundColor = "#000";
+                previewBox.style.borderRadius = "6px";
+                previewBox.style.boxShadow = "none";
+                previewBox.style.transform = "none";
+                // image background (if any) is set separately by onIconChosen/clearIcon
+            }
+        }
+
+        function updateStyleVisibility(style) {
+            const isKeycap = style === "keycap" || style === "keycap3d";
+            document.getElementById("keycapRow").style.display = isKeycap ? "block" : "none";
+            document.getElementById("backlitRow").style.display = isKeycap ? "block" : "none";
+            document.getElementById("imageRow").style.display = style === "image" ? "block" : "none";
+        }
+
+        function onStyleChange(select) {
+            updateStyleVisibility(select.value);
+            applyPreviewStyle();
+            saveSettings({ iconStyle: select.value });
+        }
+
+        function onKeycapColorChange(input) {
+            applyPreviewStyle();
+            saveSettings({ keycapColor: input.value });
+        }
+
+        function onBacklitChange(input) {
+            applyPreviewStyle();
+            saveSettings({ backlit: input.checked });
         }
 
         function onComboChange(input) {
@@ -151,16 +217,24 @@
         body { font-family: Arial, sans-serif; padding: 15px; background: #2d2d2d; color: #eee; }
         .item { margin-bottom: 16px; }
         .label { font-weight: bold; margin-bottom: 6px; display: block; font-size: 13px; }
-        input[type="text"], input[type="file"] {
+        input[type="text"], input[type="file"], select {
             width: 100%; padding: 6px; border-radius: 4px; border: 1px solid #555;
             background: #1e1e1e; color: #eee; box-sizing: border-box; font-size: 14px;
+        }
+        input[type="color"] {
+            width: 60px; height: 32px; padding: 2px; border-radius: 4px; border: 1px solid #555;
+            background: #1e1e1e;
         }
         input[type="range"] { width: 100%; }
         .row { display: flex; align-items: center; gap: 10px; }
         .checkrow { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
         .preview-box {
-            margin-top: 10px; width: 100%; aspect-ratio: 1; border-radius: 6px; background-color: #000;
-            background-size: cover; background-position: center;
+            /* Capped at 160px regardless of panel width: `width: 100%` alone made this fill
+               the entire row, which is fine in a narrow docked panel but turns into a huge,
+               oddly-proportioned box (and made any style hint applied to it look broken) in
+               a wide property inspector. */
+            margin: 10px auto 0; width: 100%; max-width: 160px; aspect-ratio: 1; border-radius: 6px;
+            background-color: #000; background-size: cover; background-position: center;
             border: 1px solid #444; display: flex; align-items: center; justify-content: center;
         }
         .preview-box span {
@@ -187,6 +261,25 @@
     </div>
 
     <div class="item">
+        <span class="label">Icon style</span>
+        <select id="iconStyle" onchange="onStyleChange(this)">
+            <option value="keycap">Keycap (built-in, pressed/unpressed)</option>
+            <option value="keycap3d">Keycap 3D (isometric, pressed/unpressed)</option>
+            <option value="image">Custom image</option>
+        </select>
+    </div>
+
+    <div class="item" id="keycapRow">
+        <span class="label">Keycap color</span>
+        <input type="color" id="keycapColor" value="#3a3a3a" onchange="onKeycapColorChange(this)">
+    </div>
+
+    <div class="checkrow" id="backlitRow">
+        <input type="checkbox" id="backlit" onchange="onBacklitChange(this)">
+        <label for="backlit">Backlit (RGB glow)</label>
+    </div>
+
+    <div class="item" id="imageRow" style="display:none;">
         <span class="label">Icon background image</span>
         <input type="file" accept="image/*" onchange="onIconChosen(this)">
         <div class="current">Current: <span id="currentIconName">(plain black)</span></div>
@@ -221,7 +314,17 @@
         <code>backspace</code>.<br>
         Function keys (<code>f1</code>...<code>f24</code>), letters, numbers, and single symbols (e.g.: <code>@</code>) are
         written as-is. Examples: <code>ctrl+del</code>, <code>ctrl+alt+t</code>, <code>ctrl+v</code>, <code>pgdn</code>.<br>
-        Requires <code>ydotool</code> installed and <code>ydotoold</code> running (required on Wayland).
+        Requires <code>dotool</code> installed and able to access <code>/dev/uinput</code>.
+        Holding a key down auto-repeats it, like a physical keyboard.<br>
+        The built-in "Keycap" style draws a colored keycap in one click (no image needed) and
+        automatically shows a darker, pressed-in version while the key is held. "Keycap 3D"
+        models a real Stream Deck key's recessed LCD, pushed toward the top-right of the
+        frame with a thick bezel at bottom-left, as if viewed from below-left. "Custom image"
+        keeps the previous behavior (your own background image, same on press and
+        release).<br>
+        "Backlit" (either keycap style) adds a soft glow, in the keycap color, bleeding out
+        around the cap's edges and behind its legend -- like an RGB-backlit mechanical
+        keyboard key.
     </p>
 </body>
 </html>
