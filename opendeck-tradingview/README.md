@@ -142,10 +142,14 @@ affiliation with TradingView. "TradingView" is a trademark of TradingView, Inc.
 
 ## Requirements
 
-- `ydotool` installed and `ydotoold` running (kernel-level keyboard injection via
-  `/dev/uinput`, works the same on X11 and Wayland). Same requirement as
-  [`opendeck-key-macro`](../opendeck-key-macro) — see its README for the full setup of
-  the daemon as a user systemd service.
+- `dotool` installed and able to access `/dev/uinput` (kernel-level keyboard injection,
+  works the same on X11 and Wayland). Same requirement as
+  [`opendeck-key-macro`](../opendeck-key-macro) — see its README for setup notes. This
+  plugin spawns `dotool` itself (lazily, on first keypress) and keeps it running for the
+  life of the plugin process; there's no separate daemon service to set up.
+- Holding a key down (past ~500ms) auto-repeats its shortcut about every 40ms until
+  released, same as [`opendeck-key-macro`](../opendeck-key-macro) — useful for shortcuts
+  like moving the chart or zooming.
 
 ## Build
 

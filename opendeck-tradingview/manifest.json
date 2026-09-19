@@ -1,6 +1,6 @@
 {
   "Name": "TradingView",
-  "Description": "TradingView shortcuts (Chart, Drawing tools and indicators, Trading, Alerts, Watchlist/Screener): each key sends the official keyboard shortcut (via ydotool). Only includes fixed combos confirmed at tradingview.com/support/shortcuts — TradingView doesn't allow assigning custom shortcuts.",
+  "Description": "TradingView shortcuts (Chart, Drawing tools and indicators, Trading, Alerts, Watchlist/Screener): each key sends the official keyboard shortcut (via dotool). Only includes fixed combos confirmed at tradingview.com/support/shortcuts — TradingView doesn't allow assigning custom shortcuts.",
   "Author": "community",
   "Version": "1.1.0",
   "PluginUUID": "com.community.opendeck-tradingview",
