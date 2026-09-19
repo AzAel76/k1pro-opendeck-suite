@@ -1,0 +1,48 @@
+name: Build plugins
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: ${{ matrix.plugin }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin:
+          - opendeck-k1pro-plugin
+          - opendeck-gif-player
+          - opendeck-menu-navigator
+          - opendeck-key-macro
+          - opendeck-tradingview
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+
+      - name: Install just
+        uses: extractions/setup-just@v2
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ matrix.plugin }}
+
+      - name: Build and package
+        working-directory: ${{ matrix.plugin }}
+        run: just package
+
+      - name: Upload plugin zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.plugin }}
+          path: ${{ matrix.plugin }}/build/*.plugin.zip
+          if-no-files-found: error
