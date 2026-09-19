@@ -26,9 +26,12 @@ oficial: no hay planes de publicar especificaciones). El protocolo "CRT" usado e
 
 ## `opendeck-key-macro`
 
-- Usa **[`ydotool`](https://github.com/ReimuNotMoe/ydotool)** (Reimu NotMoe — licencia MIT)
-  para simular teclado a nivel kernel (`/dev/uinput`), necesario porque la alternativa
-  estándar de OpenDeck (`enigo`, vía X11/XTest) no llega a ventanas Wayland nativas.
+- Usa **`dotool`** para simular teclado a nivel kernel (`/dev/uinput`), necesario porque
+  la alternativa estándar de OpenDeck (`enigo`, vía X11/XTest) no llega a ventanas Wayland
+  nativas — ver el repositorio propio de `dotool` para autoría/licencia. (Una versión
+  anterior de este plugin usaba `ydotool`; se reemplazó porque generar un proceso
+  `ydotool` nuevo por cada tecla era fuente de fallas bajo pulsaciones rápidas/repetidas
+  en algunos entornos.)
 - Las fuentes embebidas en `assets/fonts/` (`Regular.ttf`, `Bold.ttf`, `Italic.ttf`,
   `BoldItalic.ttf`) son **DejaVu Sans**, derivadas de Bitstream Vera —
   Copyright (c) 2003 Bitstream, Inc., cambios de DejaVu en dominio público, bajo la
@@ -38,8 +41,7 @@ oficial: no hay planes de publicar especificaciones). El protocolo "CRT" usado e
 
 ## `opendeck-tradingview`
 
-- Usa **[`ydotool`](https://github.com/ReimuNotMoe/ydotool)**, mismo mecanismo y misma
-  licencia (MIT) que `opendeck-key-macro`.
+- Usa **`dotool`**, mismo mecanismo que `opendeck-key-macro` (ver arriba).
 - Los **atajos de teclado** (qué tecla hace qué) son los oficiales publicados por
   TradingView en [tradingview.com/support/shortcuts](https://es.tradingview.com/support/shortcuts/).
 - Los **íconos** de las 54 acciones son ilustraciones de **TradingView, Inc.**, extraídas

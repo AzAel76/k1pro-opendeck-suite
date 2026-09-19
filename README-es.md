@@ -78,17 +78,19 @@ depender de tocar una pantalla para cambiar de set de acciones.
 La acción nativa "Simulated Input" de OpenDeck usa la crate `enigo`, que en Linux por
 defecto simula teclas vía X11/XTest — esto no llega a ventanas Wayland nativas (solo a
 XWayland), y muchos compositores Wayland bloquean esos eventos por seguridad. Este plugin
-usa `ydotool` (inyección a nivel kernel vía `/dev/uinput`), que funciona igual en X11 o
+usa `dotool` (inyección a nivel kernel vía `/dev/uinput`), que funciona igual en X11 o
 Wayland, y agrega un alias-mapper para que se pueda escribir `ctrl+del`, `pgup`, `pgdn`,
 etc. en texto plano. El ícono de la tecla se genera automáticamente con el nombre del combo,
 con fondo personalizable (imagen propia o negro liso), tamaño de letra, negrita y cursiva.
+Mantener la tecla apretada repite el combo automáticamente, como un teclado físico.
 
 ### `opendeck-tradingview`
 
 54 acciones, una por cada atajo de teclado que TradingView trae de fábrica (no permite
 asignar atajos personalizados) en las secciones Gráfico, Indicadores y dibujos, Trading,
 Alertas y Watchlist/Analizador de su [página oficial de atajos](https://es.tradingview.com/support/shortcuts/).
-Cada acción manda su combo vía `ydotool` (mismo mecanismo que `opendeck-key-macro`). Los
+Cada acción manda su combo vía `dotool` (mismo mecanismo que `opendeck-key-macro`,
+repetición incluida). Los
 íconos se extrajeron en vivo del DOM real de la app (vía Chrome DevTools Protocol, ver el
 README del plugin) — no están empaquetados localmente por TradingView, así que no había
 otra forma de conseguir el ícono oficial real de cada herramienta.
@@ -99,8 +101,9 @@ otra forma de conseguir el ícono oficial real de cada herramienta.
 - **Rust** (edición 2024, toolchain estable reciente) + target `x86_64-unknown-linux-gnu`
   para compilar cualquiera de los plugins.
 - [`just`](https://just.systems) y `zip` para empaquetar.
-- Para `opendeck-key-macro` y `opendeck-tradingview`: `ydotool` + `ydotoold` corriendo
-  (instrucciones en el README de `opendeck-key-macro`).
+- Para la acción opcional de hotkey de `opendeck-gif-player`, `opendeck-key-macro` y
+  `opendeck-tradingview`: `dotool` instalado y con acceso a `/dev/uinput` (instrucciones
+  en el README de `opendeck-key-macro`).
 
 ## Instalación rápida (los 5 plugins)
 
