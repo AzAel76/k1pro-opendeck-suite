@@ -91,6 +91,16 @@ async fn cycle_smooth(id: &str, colors: &[(u8, u8, u8)], seg_ms: u64, token: &Ca
 // NOTE: There is NO separate background/letter layer on this keyboard: BASECO is INERT in
 // firmware 5548:1025 (k1pro_letras_test2 2026-07-19 scan: never painted anything; the
 // "blue background" of the fire was the effect's native background). A single global color layer.
+//
+// TODO (future reverse-engineering lead): LMOD effects like "Pixel (matrix)", "Wave", "Halo",
+// "Torrent", "Grid", "Ripple", and "On touch (reactive)" clearly draw spatial patterns across
+// individual LEDs, so the ring hardware itself is almost certainly individually addressable —
+// the firmware just never exposed a host command for it. Every command implemented here
+// (LMOD/COLOR/LLUM/LSPD/BASECO) came from the official Mirabox VSD configurator's source maps
+// (lightEffect.vue, stores/device.js) plus hardware sweep tests; no "set LED N to color X"
+// command has been found there. If the configurator has a per-LED/"DIY" custom editor mode, its
+// wire command would need to be found the same way (source maps) or by USB-sniffing traffic
+// (Wireshark/usbmon) while using that editor against real hardware — neither has been done yet.
 // ---------------------------------------------------------------------------
 pub async fn apply_firmware(device_id: &str, lmod: u8, fx: Option<(u8, u8, u8)>) {
     // ORDER VALIDATED IN HARDWARE (test k1pro_baseco_test 2026-07-19):
@@ -356,6 +366,71 @@ async fn run_soft_inner(soft_id: u32, device_id: String, token: CancellationToke
                 token,
             )
             .await;
+        }
+        14 => {
+            // Twinkle / sparkle: dim warm base with quick random bright warm-white flashes.
+            let mut seed = 0x7A11u32;
+            loop {
+                seed = seed.wrapping_mul(1103515245).wrapping_add(12345);
+                if (seed >> 20) % 100 < 18 {
+                    bright(id, 100).await;
+                    color(id, 255, 235, 190).await;
+                    if nap(&token, 45).await {
+                        return;
+                    }
+                } else {
+                    bright(id, 28).await;
+                    color(id, 60, 50, 30).await;
+                    if nap(&token, 70).await {
+                        return;
+                    }
+                }
+            }
+        }
+        15 => {
+            // Aurora borealis: slow smooth drift through green/teal/purple.
+            cycle_smooth(
+                id,
+                &[(0, 255, 140), (0, 200, 200), (120, 0, 200)],
+                3000,
+                &token,
+            )
+            .await;
+        }
+        16 => {
+            // Breathing rainbow: hue rotates while brightness breathes via a sine wave.
+            let mut h = 0f32;
+            let mut t = 0f32;
+            loop {
+                let (r, g, b) = hsv2rgb(h, 1.0, 1.0);
+                color(id, r, g, b).await;
+                let breath = (t.sin() + 1.0) / 2.0;
+                bright(id, (20.0 + breath * 80.0) as u8).await;
+                if nap(&token, 40).await {
+                    return;
+                }
+                h = (h + 1.5) % 360.0;
+                t += 0.05;
+            }
+        }
+        17 => {
+            // Notification pulse: a few sharp red flashes, then a pause, repeating.
+            loop {
+                for _ in 0..3 {
+                    bright(id, 100).await;
+                    color(id, 255, 0, 0).await;
+                    if nap(&token, 120).await {
+                        return;
+                    }
+                    bright(id, 15).await;
+                    if nap(&token, 120).await {
+                        return;
+                    }
+                }
+                if nap(&token, 900).await {
+                    return;
+                }
+            }
         }
         _ => {}
     }

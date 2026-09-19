@@ -71,10 +71,10 @@ async fn stop_anim() {
 
 /// List for the "cycle" mode of the RGB Animation action: all firmware and then
 /// software, in the same order as the property inspector selector (pi/anim.html).
-const ANIM_CYCLE: [&str; 28] = [
+const ANIM_CYCLE: [&str; 32] = [
     "fw:1", "fw:2", "fw:3", "fw:4", "fw:5", "fw:6", "fw:7", "fw:8", "fw:9", "fw:10", "fw:11",
     "fw:12", "fw:13", "fw:14", "fw:15", "sw:1", "sw:2", "sw:3", "sw:4", "sw:5", "sw:6", "sw:7",
-    "sw:8", "sw:9", "sw:10", "sw:11", "sw:12", "sw:13",
+    "sw:8", "sw:9", "sw:10", "sw:11", "sw:12", "sw:13", "sw:14", "sw:15", "sw:16", "sw:17",
 ];
 
 /// Resolves the device (from the event or the only one connected) and starts the animation according to
@@ -196,9 +196,9 @@ const COLOR_PALETTE: [(u8, u8, u8); 16] = [
 /// Brightness levels for the cycle (0-100).
 const BRIGHT_LEVELS: [u8; 5] = [20, 40, 60, 80, 100];
 
-/// Number of effects in the "RGB Effect" cycle (0=static … 6=colorful fountain). Firmware
-/// supports 0..15; see the actual table in set_ring_effect. The "RGB Animation" action gives all 15.
-const EFFECT_COUNT: usize = 7;
+/// Number of effects in the "RGB Effect" cycle (0=static … 15=game), covering the full
+/// firmware table; see the actual table in set_ring_effect.
+const EFFECT_COUNT: usize = 16;
 
 /// Speed levels for the cycle (1=slow … 10=fast).
 const SPEED_LEVELS: [u8; 5] = [1, 3, 5, 7, 10];

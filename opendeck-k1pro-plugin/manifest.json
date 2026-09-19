@@ -39,7 +39,7 @@
       "Name": "K1 Pro: RGB Effect (cycle)",
       "UUID": "com.community.opendeck-k1pro.rgbeffect",
       "Icon": "assets/icon_effect",
-      "Tooltip": "Each press advances to the next ring effect (static...wave)",
+      "Tooltip": "Each press advances to the next ring effect (static...game, all 16 built-in modes)",
       "PropertyInspectorPath": "pi/effect.html",
       "Controllers": ["Keypad", "Encoder"],
       "States": [{ "Image": "assets/icon_effect", "TitleAlignment": "middle" }],

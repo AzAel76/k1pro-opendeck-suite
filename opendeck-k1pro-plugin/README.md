@@ -1,10 +1,14 @@
 # OpenDeck — Stream Dock K1 Pro (unofficial plugin)
 
-OpenDeck plugin for the **HOTSPOTEK / Mirabox Stream Dock K1 Pro** (`5548:1025`, firmware V3),
-which uses the "CRT" protocol. Fork of 4ndv's `opendeck-akp153` plugin, adapted to:
+OpenDeck plugin for the **HOTSPOTEK / Mirabox Stream Dock K1 Pro** (firmware V3, "CRT" protocol)
+and its reseller rebrands. Fork of 4ndv's `opendeck-akp153` plugin, adapted to:
 
 - **2×3 = 6 LCD keys + 3 knobs** layout (the akp153 is 3×6 with no knobs).
-- PID `5548:1025` as `Kind::K1Pro`, protocol v3.
+- Multiple (VID, PID) pairs mapped to `Kind::K1Pro`, protocol v3 — see `K1PRO_VID_PID_PAIRS` in
+  `src/mappings.rs`: currently `5548:1025` (original HOTSPOTEK/Mirabox) and `6603:1015`
+  (Kogan Australia rebrand). To add another rebrand, add its pair there and a matching
+  line pair in `40-opendeck-k1pro.rules`; nothing else needs to change unless that
+  variant's protocol genuinely differs, in which case it needs its own `Kind` variant.
 - **64×64 JPEG** image (the akp153 uses 85/95).
 - Sending `CONNECT` on startup + keepalive every 2s (without this the firmware falls back to standalone).
 - Mapping of the 3 knobs to encoders (twist = EncoderTwist, press = EncoderDown/Up).
@@ -52,7 +56,9 @@ This fork was put together from reverse-engineering the protocol and could NOT b
 or tested on hardware before being handed off to you. Points where it may fail and how to diagnose:
 
 1. **Detection.** The first thing to confirm: that OpenDeck lists "Stream Dock K1 Pro". If it says
-   "No devices detected", check the udev rules and that the PID is `1025` (`lsusb`).
+   "No devices detected", check the udev rules and that your device's VID:PID (`lsusb`) is one of
+   the pairs in `K1PRO_VID_PID_PAIRS` (`src/mappings.rs`) — if it's a rebrand not listed there yet,
+   add it (plus a matching rule pair in `40-opendeck-k1pro.rules`) and rebuild.
 
 2. **CONNECT/handshake.** mirajazz v3 sends `DIS`+`LIG` on startup and `CONNECT` in keep_alive().
    We added `keep_alive()` on startup + every 2s. If the keys show up but do NOT trigger
@@ -68,6 +74,18 @@ or tested on hardware before being handed off to you. Points where it may fail a
 
 5. **Logs.** OpenDeck stores plugin logs; run OpenDeck from a terminal to see this plugin's
    `log::info!`/`log::error!` output (especially "Processing input: 0x..").
+
+## Future work
+
+- **Per-LED ring control.** Firmware effects like Pixel (matrix), Wave, Halo, Torrent, Grid,
+  Ripple, and On-touch (reactive) clearly draw spatial patterns across individual LEDs, so the
+  ring hardware is almost certainly individually addressable — but no host-facing command for
+  that has been found. Every ring command implemented so far (`LMOD`/`COLOR`/`LLUM`/`LSPD`/
+  `BASECO`, see `src/anim.rs` and `vendor-mirajazz/src/device.rs`) came from the official
+  Mirabox VSD configurator's source maps plus hardware sweep tests. If that configurator has a
+  per-LED/"DIY" custom editor mode, finding its wire command would need the same approach
+  (source maps) or USB-sniffing (Wireshark/usbmon) traffic while using that editor against real
+  hardware — neither has been done yet.
 
 ## Based on
 

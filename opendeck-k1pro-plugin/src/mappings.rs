@@ -1,3 +1,5 @@
+use std::sync::LazyLock;
+
 use mirajazz::{
     device::DeviceQuery,
     types::{HidDeviceInfo, ImageFormat, ImageMirroring, ImageMode, ImageRotation},
@@ -25,13 +27,24 @@ pub enum Kind {
     K1Pro,
 }
 
-pub const MIRABOX_VID: u16 = 0x6603;
-pub const K1PRO_PID: u16 = 0x1015;
+/// Known (VID, PID) pairs for the K1 Pro and its reseller rebrands. This device has
+/// shipped under different vendor/reseller USB ids while (as far as confirmed so far)
+/// speaking the same "CRT" v3 protocol. To support another rebrand, add its pair here
+/// and a matching line pair in `40-opendeck-k1pro.rules` -- nothing else needs to change
+/// unless that variant's protocol genuinely differs (in which case it needs its own
+/// `Kind` variant instead of reusing `Kind::K1Pro`).
+pub const K1PRO_VID_PID_PAIRS: &[(u16, u16)] = &[
+    (0x6603, 0x1015), // Kogan Australia rebrand (this fork's original target)
+    (0x5548, 0x1025), // Original HOTSPOTEK / Mirabox Stream Dock K1 Pro
+];
 
-// usage page 65440 (0xFFA0) and usage id 1
-pub const K1PRO_QUERY: DeviceQuery = DeviceQuery::new(65440, 1, MIRABOX_VID, K1PRO_PID);
-
-pub const QUERIES: [DeviceQuery; 1] = [K1PRO_QUERY];
+// usage page 65440 (0xFFA0) and usage id 1 -- shared by all known K1 Pro rebrands
+pub static QUERIES: LazyLock<Vec<DeviceQuery>> = LazyLock::new(|| {
+    K1PRO_VID_PID_PAIRS
+        .iter()
+        .map(|&(vid, pid)| DeviceQuery::new(65440, 1, vid, pid))
+        .collect()
+});
 
 /// Image format for K1 Pro: JPEG 64x64. The display showed everything rotated 180°
 /// from correct with Rot270, so we use Rot90 (= Rot270 + 180°).
@@ -46,10 +59,9 @@ pub fn get_image_format_for_key(_kind: &Kind, _key: u8) -> ImageFormat {
 
 impl Kind {
     pub fn from_vid_pid(vid: u16, pid: u16) -> Option<Self> {
-        match (vid, pid) {
-            (MIRABOX_VID, K1PRO_PID) => Some(Kind::K1Pro),
-            _ => None,
-        }
+        K1PRO_VID_PID_PAIRS
+            .contains(&(vid, pid))
+            .then_some(Kind::K1Pro)
     }
 
     /// V3 firmware uses the "CRT" protocol (protocol 3 in mirajazz)
