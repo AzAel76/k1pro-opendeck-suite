@@ -21,14 +21,15 @@ with `setImage` and honoring each frame's native delay.
 - Optional action on key press (does not affect the animation, which keeps its own loop):
   - Open a URL.
   - Run a command or launch an app.
-  - Simulate a key combination via `ydotool` (free-form syntax, e.g. `ctrl+alt+t`,
+  - Simulate a key combination via `dotool` (free-form syntax, e.g. `ctrl+alt+t`,
     `alt+F4` — no special-key aliases; for that use `opendeck-key-macro`).
 
 ## Requirements
 
-- For the "hotkey" action: `ydotool` installed and accessible on the `PATH` (doesn't need
-  `ydotoold` running if you're going to use `ydotool` with xdotool/X11 — on Wayland you do
-  need the daemon, see the `opendeck-key-macro` README for the full setup).
+- For the "hotkey" action: `dotool` installed and able to access `/dev/uinput` — same
+  requirement as [`opendeck-key-macro`](../opendeck-key-macro), see its README for setup
+  notes. This plugin spawns `dotool` itself (lazily, on first use) and keeps it running
+  for the life of the plugin process; there's no separate daemon service to set up.
 
 ## Build
 

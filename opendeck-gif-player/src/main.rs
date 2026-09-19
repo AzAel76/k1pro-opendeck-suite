@@ -3,9 +3,11 @@ use image::{AnimationDecoder, codecs::gif::GifDecoder, codecs::jpeg::JpegEncoder
 use openaction::*;
 use std::collections::HashMap;
 use std::io::Cursor;
-use std::process::exit;
+use std::process::{Stdio, exit};
 use std::sync::LazyLock;
 use std::time::Duration;
+use tokio::io::AsyncWriteExt;
+use tokio::process::{Child, Command};
 use tokio::sync::{Mutex, RwLock};
 use tokio_util::{sync::CancellationToken, task::TaskTracker};
 
@@ -179,24 +181,77 @@ async fn run_key_action(action_type: &str, action_value: &str) {
                 log::warn!("Could not run the command '{action_value}': {e}");
             }
         }
-        // Uses `ydotool key <combo>` (e.g. "ctrl+alt+t", "Alt+F4") exactly as the user
-        // typed it — ydotool already accepts that symbolic syntax directly, so we don't
-        // need to map names to key codes ourselves. Requires ydotool installed and the
-        // user in the group with access to /dev/uinput (does not require ydotoold to be
-        // running). On Wayland (not X11), it's the only viable route: xdotool doesn't
-        // work there.
-        "hotkey" => {
-            if let Err(e) = std::process::Command::new("ydotool")
-                .arg("key")
-                .arg(action_value)
-                .spawn()
-            {
-                log::warn!(
-                    "Could not simulate the combination '{action_value}' (is ydotool installed?): {e}"
-                );
+        // Sends `key <combo>` (e.g. "ctrl+alt+t", "Alt+F4") exactly as the user typed it to
+        // the persistent dotool process (see below) -- on Wayland (not X11), this kernel-level
+        // route is the only viable one: xdotool doesn't work there.
+        "hotkey" => send_hotkey(action_value).await,
+        _ => {}
+    }
+}
+
+/// Persistent `dotool` child process. `dotool` reads one command per line from stdin, so a
+/// single long-lived process handles every activation instead of spawning (and, in an
+/// earlier version of this code, never reaping) a fresh `ydotool` process each time --
+/// that constant fork+exec+socket-connect cycle was a real source of flakiness under fast/
+/// repeated presses on some setups (KWin/Wayland included), not just `ydotool` itself.
+static DOTOOL: LazyLock<Mutex<Option<Child>>> = LazyLock::new(|| Mutex::new(None));
+
+/// Ensures the `dotool` child is running (spawning it on first use, or respawning it if it
+/// died), returning its stdin so the caller can write the next command line.
+async fn ensure_dotool(guard: &mut Option<Child>) -> std::io::Result<&mut tokio::process::ChildStdin> {
+    let dead = match guard.as_mut() {
+        Some(child) => child.try_wait()?.is_some(),
+        None => true,
+    };
+    if dead {
+        *guard = Some(
+            Command::new("dotool")
+                .stdin(Stdio::piped())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()?,
+        );
+    }
+    Ok(guard.as_mut().unwrap().stdin.as_mut().expect("dotool spawned with piped stdin"))
+}
+
+/// NOTE: `dotool --help` confirms the action verb itself -- "key CHORD..." read from stdin,
+/// one action per line -- matching what's sent here. What's NOT yet confirmed against real
+/// `dotool` output is the exact chord/key-name spelling the user types in the property
+/// inspector (free-form, e.g. `ctrl+alt+t`): run `dotool --list-keys` to check if a combo
+/// silently does nothing.
+async fn send_hotkey(combo: &str) {
+    let line = format!("key {combo}\n");
+
+    let mut guard = DOTOOL.lock().await;
+    for attempt in 0..2 {
+        let stdin = match ensure_dotool(&mut guard).await {
+            Ok(stdin) => stdin,
+            Err(e) => {
+                log::warn!("Couldn't start dotool: is it installed? Error: {e}");
+                return;
+            }
+        };
+        match stdin.write_all(line.as_bytes()).await {
+            Ok(()) => {
+                let _ = stdin.flush().await;
+                return;
+            }
+            Err(e) => {
+                log::warn!("dotool stdin write failed (attempt {attempt}): {e}; respawning");
+                *guard = None;
             }
         }
-        _ => {}
+    }
+    log::warn!("Couldn't simulate the combination '{combo}' via dotool after retry");
+}
+
+/// Closes dotool's stdin and reaps the child on plugin shutdown, so it doesn't linger as a
+/// zombie (or keep running at all) after this process exits.
+async fn shutdown_dotool() {
+    if let Some(mut child) = DOTOOL.lock().await.take() {
+        drop(child.stdin.take());
+        let _ = child.wait().await;
     }
 }
 
@@ -323,6 +378,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let tracker = TRACKER.lock().await.clone();
     tracker.close();
     tracker.wait().await;
+
+    shutdown_dotool().await;
 
     Ok(())
 }
