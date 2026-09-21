@@ -3,7 +3,7 @@
 Forked to Translate and modify to support a K1 Pro Variant Sold by Kogan Australia with VID:6603 and PID:1015
 Full Attribution to [leabergero](https://github.com/leabergero)
 
-![K1 Pro OpenDeck Suite](docs/banner.png)
+![K1 Pro OpenDeck Suite](docs/banner-es.png)
 
 [OpenDeck](https://github.com/nekename/OpenDeck) plugin suite (the alternative
 free and cross-platform to the Elgato Stream Deck software) created to use the
