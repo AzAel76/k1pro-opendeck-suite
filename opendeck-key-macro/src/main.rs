@@ -420,12 +420,11 @@ fn add_backlight_glow(canvas: &mut RgbImage, sigma: f32, draw: impl FnOnce(&mut 
     add_glow(canvas, &image::imageops::blur(&layer, sigma));
 }
 
-/// A vivid brightened tint of `base_color` to glow with -- real RGB-backlit keyboards let you
-/// pick the glow color independently of the keycap's own (usually black/dark) plastic, but
-/// reusing `base_color` avoids a second color picker, and matches how most users think of
-/// "set this key to blue" in the first place (as the RGB color, not the plastic color).
-fn glow_color(base_color: Rgb<u8>) -> Rgb<u8> {
-    scale_color(base_color, 2.4)
+/// A vivid brightened tint of `glow_base` to glow with -- real RGB-backlit keyboards let you
+/// pick the glow color independently of the keycap's own plastic color, which is what
+/// `glow_base` (the `backlightColor` setting, separate from `keycapColor`) models.
+fn glow_color(glow_base: Rgb<u8>) -> Rgb<u8> {
+    scale_color(glow_base, 2.4)
 }
 
 /// Renders a procedural "keycap" icon in `base_color`, no uploaded image needed. `pressed`
@@ -433,8 +432,10 @@ fn glow_color(base_color: Rgb<u8>) -> Rgb<u8> {
 /// band near the top to suggest light hitting the raised cap) and a held-down look (smaller
 /// face inset further into the darker "housing" background, darkened color, no sheen).
 /// Text/outline color is picked for contrast against `base_color`. `backlit` adds a soft
-/// glow bleeding out around the cap's edges and behind its legend, like an RGB-backlit key.
-fn render_keycap(combo: &str, base_color: Rgb<u8>, pressed: bool, font_size: f32, bold: bool, italic: bool, backlit: bool) -> Option<String> {
+/// glow, in `glow_base` (independent of the plastic color `base_color`, matching a real
+/// RGB-backlit key where you pick the light color separately from the keycap itself),
+/// bleeding out around the cap's edges and behind its legend.
+fn render_keycap(combo: &str, base_color: Rgb<u8>, glow_base: Rgb<u8>, pressed: bool, font_size: f32, bold: bool, italic: bool, backlit: bool) -> Option<String> {
     // A generous margin (~10-13% of the canvas) so the housing border still reads clearly
     // once OpenDeck downscales this to an actual key-sized icon (well under 100px) -- a
     // thin margin looks fine at this file's native 256px but nearly disappears at real size,
@@ -449,7 +450,7 @@ fn render_keycap(combo: &str, base_color: Rgb<u8>, pressed: bool, font_size: f32
     let size = (CANVAS_SIZE as i32 - inset * 2) as u32;
 
     if backlit {
-        let glow = glow_color(base_color);
+        let glow = glow_color(glow_base);
         add_backlight_glow(&mut canvas, 18.0, |layer| {
             draw_rounded_rect_mut(layer, inset, inset, size, size, 24, glow);
         });
@@ -467,7 +468,7 @@ fn render_keycap(combo: &str, base_color: Rgb<u8>, pressed: bool, font_size: f32
     let clamped_size = font_size.clamp(12.0, 96.0);
 
     if backlit {
-        let glow = glow_color(base_color);
+        let glow = glow_color(glow_base);
         add_backlight_glow(&mut canvas, 9.0, |layer| {
             draw_centered_text(layer, &label, &font, clamped_size, glow, glow);
         });
@@ -500,8 +501,11 @@ fn render_keycap(combo: &str, base_color: Rgb<u8>, pressed: bool, font_size: f32
 /// offset slightly further down-left, peeks out along the screen's own near edges for an
 /// inner-bevel/shadow accent on top of that. `pressed` shrinks the wall's offset and
 /// darkens the screen, mirroring `render_keycap`'s raised/pushed-in distinction. `backlit`
-/// adds the same edge/legend glow as `render_keycap`.
-fn render_keycap_3d(combo: &str, base_color: Rgb<u8>, pressed: bool, font_size: f32, bold: bool, italic: bool, backlit: bool) -> Option<String> {
+/// adds the same edge/legend glow as `render_keycap`, in `glow_base` -- the thick near
+/// (bottom-left) bezel this style already has leaves far more room for that glow to spread
+/// into than the wall's own small offset uses, so the edge glow's source shape reaches
+/// deeper into that margin than the opaque wall does.
+fn render_keycap_3d(combo: &str, base_color: Rgb<u8>, glow_base: Rgb<u8>, pressed: bool, font_size: f32, bold: bool, italic: bool, backlit: bool) -> Option<String> {
     let housing = scale_color(base_color, 0.45);
     let mut canvas = RgbImage::from_pixel(CANVAS_SIZE, CANVAS_SIZE, housing);
 
@@ -523,9 +527,13 @@ fn render_keycap_3d(combo: &str, base_color: Rgb<u8>, pressed: bool, font_size: 
     let wall_color = scale_color(base_color, 0.75);
 
     if backlit {
-        let glow = glow_color(base_color);
-        add_backlight_glow(&mut canvas, 18.0, |layer| {
-            draw_rounded_rect_mut(layer, x - wall, y + wall, screen_w, screen_h, 22, glow);
+        let glow = glow_color(glow_base);
+        // Bleed the glow's source shape most of the way into the near bezel (not just the
+        // wall's own small `wall`-px offset) and blur it more, so it actually fills that
+        // now-larger margin instead of clipping tight against the wall.
+        let bleed = near * 3 / 5;
+        add_backlight_glow(&mut canvas, 26.0, |layer| {
+            draw_rounded_rect_mut(layer, x - bleed, y + bleed, screen_w, screen_h, 22, glow);
         });
     }
 
@@ -542,7 +550,7 @@ fn render_keycap_3d(combo: &str, base_color: Rgb<u8>, pressed: bool, font_size: 
     let clamped_size = font_size.clamp(12.0, 96.0);
 
     if backlit {
-        let glow = glow_color(base_color);
+        let glow = glow_color(glow_base);
         add_backlight_glow(&mut canvas, 9.0, |layer| {
             draw_centered_text(layer, &label, &font, clamped_size, glow, glow);
         });
@@ -627,9 +635,16 @@ async fn update_icon(context: &str, settings: &serde_json::Value, outbound: &mut
                 .and_then(|v| v.as_str())
                 .and_then(parse_hex_rgb)
                 .unwrap_or(DEFAULT_KEYCAP_COLOR);
+            // Falls back to the keycap's own color when unset, so existing configs (saved
+            // before this setting existed) keep looking exactly as before.
+            let glow_base = settings
+                .get("backlightColor")
+                .and_then(|v| v.as_str())
+                .and_then(parse_hex_rgb)
+                .unwrap_or(base_color);
             (
-                render_keycap_3d(combo, base_color, false, font_size, bold, italic, backlit),
-                render_keycap_3d(combo, base_color, true, font_size, bold, italic, backlit),
+                render_keycap_3d(combo, base_color, glow_base, false, font_size, bold, italic, backlit),
+                render_keycap_3d(combo, base_color, glow_base, true, font_size, bold, italic, backlit),
             )
         }
         _ => {
@@ -638,9 +653,14 @@ async fn update_icon(context: &str, settings: &serde_json::Value, outbound: &mut
                 .and_then(|v| v.as_str())
                 .and_then(parse_hex_rgb)
                 .unwrap_or(DEFAULT_KEYCAP_COLOR);
+            let glow_base = settings
+                .get("backlightColor")
+                .and_then(|v| v.as_str())
+                .and_then(parse_hex_rgb)
+                .unwrap_or(base_color);
             (
-                render_keycap(combo, base_color, false, font_size, bold, italic, backlit),
-                render_keycap(combo, base_color, true, font_size, bold, italic, backlit),
+                render_keycap(combo, base_color, glow_base, false, font_size, bold, italic, backlit),
+                render_keycap(combo, base_color, glow_base, true, font_size, bold, italic, backlit),
             )
         }
     };
@@ -762,3 +782,4 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     shutdown_dotool().await;
     Ok(())
 }
+

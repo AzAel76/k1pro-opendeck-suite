@@ -70,11 +70,17 @@ Three icon styles, picked in the property inspector:
   "cover"-style to the key's square) or plain black by default — same image on press and
   release, matching this plugin's original behavior.
 
-Both keycap styles also have a **Backlit** checkbox: a soft glow, in the keycap's own color,
-bleeding out around the cap's edges and behind its legend — like an RGB-backlit mechanical
-keyboard key. Implemented by drawing the glow shape/text on a separate black layer, Gaussian
-blurring it, and additively blending the result onto the canvas before the opaque cap/crisp
-text are drawn on top — so the blur only ever brightens, matching how a light source behaves.
+Both keycap styles also have a **Backlit** checkbox, which reveals a separate **Backlight
+color** picker: a soft glow, independent of the keycap's own plastic color, bleeding out
+around the cap's edges and behind its legend — like an RGB-backlit mechanical keyboard key
+where the light color and the keycap color aren't the same thing. It defaults to matching
+the keycap color until you pick something else. Implemented by drawing the glow shape/text
+in the backlight color on a separate black layer, Gaussian blurring it, and additively
+blending the result onto the canvas before the opaque cap/crisp text are drawn on top — so
+the blur only ever brightens, matching how a light source behaves. On "Keycap 3D" the near
+(bottom-left) bezel is much thicker than the far (top-right) one, so the glow's source shape
+reaches further into that margin than the screen's own small "wall" accent does, giving it
+noticeably more room to spread on that side.
 
 All styles share:
 - **Font size**: 12 to 96px.

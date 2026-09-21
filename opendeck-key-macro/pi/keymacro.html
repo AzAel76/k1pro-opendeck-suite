@@ -60,6 +60,9 @@
             const iconStyle = currentSettings.iconStyle || "keycap";
             const keycapColor = currentSettings.keycapColor || "#3a3a3a";
             const backlit = currentSettings.backlit === true; // default false
+            // Falls back to the keycap color when unset, matching the backend's default and
+            // making the two colors look the same until the user deliberately picks apart.
+            const backlightColor = currentSettings.backlightColor || keycapColor;
 
             document.getElementById("combo").value = combo;
             document.getElementById("fontSize").value = fontSize;
@@ -70,6 +73,7 @@
             document.getElementById("iconStyle").value = iconStyle;
             document.getElementById("keycapColor").value = keycapColor;
             document.getElementById("backlit").checked = backlit;
+            document.getElementById("backlightColor").value = backlightColor;
             updateStyleVisibility(iconStyle);
 
             applyPreviewStyle();
@@ -105,10 +109,12 @@
             // just enough for the property inspector preview to feel right.
             const style = document.getElementById("iconStyle").value;
             const backlit = document.getElementById("backlit").checked;
-            // A soft blurred glow ring in the key's own color, bleeding outside the box --
-            // approximates render_keycap's/render_keycap_3d's blurred-and-added glow layer.
-            // Appended after each style's own shadow(s) below when backlit is checked.
-            const glow = backlit ? `, 0 0 22px 6px ${document.getElementById("keycapColor").value}` : "";
+            // A soft blurred glow ring in the backlight color (independent of the keycap's own
+            // plastic color), bleeding outside the box -- approximates render_keycap's/
+            // render_keycap_3d's blurred-and-added glow layer. Appended after each style's own
+            // shadow(s) below when backlit is checked.
+            const backlightColor = document.getElementById("backlightColor").value;
+            const glow = backlit ? `, 0 0 22px 6px ${backlightColor}` : "";
             if (style === "keycap") {
                 previewBox.style.backgroundColor = document.getElementById("keycapColor").value;
                 previewBox.style.backgroundImage = "none";
@@ -124,8 +130,12 @@
                 // top-right of the button frame, leaving a thick bezel at the near
                 // (bottom-left) side and almost none at the far (top-right) side. A hard,
                 // unblurred box-shadow offset toward bottom-left is a rough stand-in for that
-                // asymmetric bezel -- not a real match for the actual asymmetric margins.
-                previewBox.style.boxShadow = `-10px 10px 0 0 rgba(0,0,0,0.45), inset 0 8px 0 rgba(255,255,255,0.15)${glow}`;
+                // asymmetric bezel -- not a real match for the actual asymmetric margins. The
+                // thick near bezel also gives the real render's glow much more room to bleed
+                // into on that side than the flat "keycap" style has, so this preview biases
+                // its own glow the same way instead of the flat style's even ring.
+                const glow3d = backlit ? `, -14px 14px 30px 4px ${backlightColor}` : "";
+                previewBox.style.boxShadow = `-10px 10px 0 0 rgba(0,0,0,0.45), inset 0 8px 0 rgba(255,255,255,0.15)${glow3d}`;
                 previewBox.style.transform = "none";
             } else {
                 previewBox.style.backgroundColor = "#000";
@@ -138,8 +148,10 @@
 
         function updateStyleVisibility(style) {
             const isKeycap = style === "keycap" || style === "keycap3d";
+            const backlit = document.getElementById("backlit").checked;
             document.getElementById("keycapRow").style.display = isKeycap ? "block" : "none";
             document.getElementById("backlitRow").style.display = isKeycap ? "block" : "none";
+            document.getElementById("backlightColorRow").style.display = isKeycap && backlit ? "block" : "none";
             document.getElementById("imageRow").style.display = style === "image" ? "block" : "none";
         }
 
@@ -155,8 +167,14 @@
         }
 
         function onBacklitChange(input) {
+            updateStyleVisibility(document.getElementById("iconStyle").value);
             applyPreviewStyle();
             saveSettings({ backlit: input.checked });
+        }
+
+        function onBacklightColorChange(input) {
+            applyPreviewStyle();
+            saveSettings({ backlightColor: input.value });
         }
 
         function onComboChange(input) {
@@ -279,6 +297,11 @@
         <label for="backlit">Backlit (RGB glow)</label>
     </div>
 
+    <div class="item" id="backlightColorRow" style="display:none;">
+        <span class="label">Backlight color</span>
+        <input type="color" id="backlightColor" value="#3a3a3a" onchange="onBacklightColorChange(this)">
+    </div>
+
     <div class="item" id="imageRow" style="display:none;">
         <span class="label">Icon background image</span>
         <input type="file" accept="image/*" onchange="onIconChosen(this)">
@@ -322,9 +345,11 @@
         frame with a thick bezel at bottom-left, as if viewed from below-left. "Custom image"
         keeps the previous behavior (your own background image, same on press and
         release).<br>
-        "Backlit" (either keycap style) adds a soft glow, in the keycap color, bleeding out
-        around the cap's edges and behind its legend -- like an RGB-backlit mechanical
-        keyboard key.
+        "Backlit" (either keycap style) adds a soft glow bleeding out around the cap's edges
+        and behind its legend -- like an RGB-backlit mechanical keyboard key. Its color is
+        independent of the keycap color itself, picked separately once Backlit is on. On
+        "Keycap 3D", the near (bottom-left) bezel is much thicker than the far (top-right)
+        one, so that glow has more room to spread into that side than the far side.
     </p>
 </body>
 </html>
