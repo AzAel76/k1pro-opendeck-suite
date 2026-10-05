@@ -85,11 +85,3 @@ All three `dotool`-based plugins spawn it lazily (on first use) and reap it on s
 - Leave `README-es.md`, `CREDITS-es.md` and the Spanish quotes in `CHANGELOG.md` as they are; `vendor-mirajazz/` is
   third-party (protocol quirks belong in the plugin, not the vendored crate).
 - Don't lower `MIN_FRAME_DELAY_MS` (gif-player) without checking the upstream OpenDeck bug it works around.
-
-## Where I left off
-
-- Latest work: key-macro icons got an independent backlight colour and wider glow; the root banner was translated
-  and credits the fork; the driver supports several K1 Pro rebrands (Kogan `6603:1015`, HOTSPOTEK `5548:1025`) and
-  more RGB ring effects; key-macro moved from ydotool to a persistent dotool process with key repeat.
-- Open: Windows/macOS builds are declared in the manifests but not implemented; `CHANGELOG.md` stays in Spanish where
-  it quotes history (separate task).
